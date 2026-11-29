@@ -1,0 +1,89 @@
+"""
+Point d'entrée de l'API Berni-Wash Manager.
+
+Lancement :
+    uvicorn server.main:app --reload
+
+Depuis la racine du projet :
+    python -m uvicorn server.main:app --reload
+"""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from server.api.saas import router as saas_router
+from server.api.employes import router as employes_router
+from server.config import settings
+from server.core.database import central_engine
+from server.models.base import Base
+from server.models.registre import (  # noqa: F401 — import pour create_all
+    Abonnement,
+    CleEntreprise,
+    Entreprise,
+    Extension,
+    JournalActivation,
+    Machine,
+    Tenant,
+)
+
+# ── Logging ───────────────────────────────────────────────────────
+logging.basicConfig(
+    level=logging.DEBUG if settings.is_development else logging.INFO,
+    format="%(asctime)s │ %(levelname)-8s │ %(name)s │ %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
+# ── Lifespan ──────────────────────────────────────────────────────
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Cycle de vie de l'application FastAPI.
+
+    Au démarrage : crée les tables du registre central si elles
+    n'existent pas (utile en développement).
+    À l'arrêt : libère les connexions.
+    """
+    logger.info(
+        "Démarrage de %s (env=%s)", settings.app_name, settings.app_env,
+    )
+    # Créer les tables du registre central
+    Base.metadata.create_all(bind=central_engine)
+    logger.info("Tables du registre central vérifiées/créées.")
+
+    yield
+
+    # Nettoyage
+    central_engine.dispose()
+    logger.info("Connexions libérées. Arrêt terminé.")
+
+
+# ── Application FastAPI ───────────────────────────────────────────
+
+app = FastAPI(
+    title=settings.app_name,
+    description=(
+        "API métier pour la gestion des entreprises de lavage automobile. "
+        "Éditeur : BERNIWEGI TECHNOLOGY."
+    ),
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+# ── Routers ───────────────────────────────────────────────────────
+app.include_router(saas_router)
+app.include_router(employes_router)
+
+
+# ── Endpoint de santé ─────────────────────────────────────────────
+
+@app.get("/health", tags=["Système"])
+def health_check():
+    """Vérification que l'API est opérationnelle."""
+    return {
+        "status": "ok",
+        "app": settings.app_name,
+        "env": settings.app_env,
+    }

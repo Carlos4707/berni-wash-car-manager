@@ -1,0 +1,87 @@
+"""
+Enums et constantes partagées entre client et serveur.
+
+Ces valeurs sont utilisées dans les modèles, les schémas Pydantic
+et l'interface client. Les centraliser ici évite les divergences.
+"""
+
+import enum
+
+# ── Statuts ───────────────────────────────────────────────────────
+
+class StatutEntreprise(str, enum.Enum):
+    """Statut du compte entreprise chez BERNIWEGI TECHNOLOGY."""
+    ACTIVE = "active"
+    SUSPENDUE = "suspendue"
+    SUPPRIMEE = "supprimee"
+
+
+class StatutCle(str, enum.Enum):
+    """Statut d'une clé entreprise."""
+    ACTIVE = "active"
+    REVOQUEE = "revoquee"
+
+
+class EtatProvisionnement(str, enum.Enum):
+    """État du provisionnement de la base tenant."""
+    EN_ATTENTE = "en_attente"
+    EN_COURS = "en_cours"
+    PRET = "pret"
+    ECHEC = "echec"
+
+
+class StatutMachine(str, enum.Enum):
+    """Statut d'une machine/installation."""
+    ACTIVE = "active"
+    REVOQUEE = "revoquee"
+    REMPLACEE = "remplacee"
+
+
+class TypeForfait(str, enum.Enum):
+    """Types de forfaits disponibles."""
+    BASIC = "basic"
+    STANDARD = "standard"
+    PRO = "pro"
+    ENTERPRISE = "enterprise"
+
+
+class StatutAbonnement(str, enum.Enum):
+    """Statut d'un abonnement ou d'une extension."""
+    ACTIF = "actif"
+    GRACE = "grace"          # Période de grâce (5 jours après échéance)
+    SUSPENDU = "suspendu"    # Suspendu après grâce
+    EXPIRE = "expire"
+    ANNULE = "annule"
+
+
+class ActionJournalActivation(str, enum.Enum):
+    """Actions journalisées pour les machines."""
+    ACTIVATION = "activation"
+    VERIFICATION = "verification"
+    REVOCATION = "revocation"
+    REMPLACEMENT = "remplacement"
+    TRANSFERT = "transfert"
+
+
+class ResultatAction(str, enum.Enum):
+    """Résultat d'une action journalisée."""
+    SUCCES = "succes"
+    ECHEC = "echec"
+    REFUSE = "refuse"
+
+
+# ── Quotas par forfait (CDC V3 §5.1) ─────────────────────────────
+
+QUOTAS_FORFAIT: dict[TypeForfait, int | None] = {
+    TypeForfait.BASIC: 1,
+    TypeForfait.STANDARD: 3,
+    TypeForfait.PRO: 5,
+    TypeForfait.ENTERPRISE: None,  # Selon contrat
+}
+
+
+# ── Produits BERNIWEGI TECHNOLOGY ─────────────────────────────────
+
+class Produit(str, enum.Enum):
+    """Produits logiciels édités par BERNIWEGI TECHNOLOGY."""
+    BERNI_WASH = "berni-wash"

@@ -1,0 +1,1 @@
+# Tests Berni-Wash Manager

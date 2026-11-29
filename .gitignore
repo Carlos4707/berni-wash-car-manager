@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtualenv
+.venv/
+venv/
+ENV/
+
+# Environnement
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Bases de données locales
+*.sqlite3
+*.db
+
+# Alembic
+alembic/versions/__pycache__/
+
+# Logs
+*.log
+
+# Tests
+.pytest_cache/
+htmlcov/
+.coverage
