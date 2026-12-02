@@ -328,3 +328,146 @@ class Tarif(TenantBase):
         DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow,
     )
 
+
+# ══════════════════════════════════════════════════════════════════
+#  LOT 4 — Ordres de lavage (CDC V3 §7.3)
+#  NOTE : le calcul des commissions (§7.4) est volontairement exclu,
+#  la base de calcul n'ayant pas encore été validée.
+# ══════════════════════════════════════════════════════════════════
+
+
+class EtatOrdre(str, enum.Enum):
+    """Les sept états d'un ordre de lavage (CDC V3 §7.3)."""
+
+    ARRIVE = "ARRIVE"
+    EN_ATTENTE = "EN_ATTENTE"
+    EN_COURS = "EN_COURS"
+    CONTROLE_QUALITE = "CONTROLE_QUALITE"
+    PRET_A_RECUPERER = "PRET_A_RECUPERER"
+    REMIS = "REMIS"
+    ANNULE = "ANNULE"
+
+
+TRANSITIONS_ORDRE: dict[EtatOrdre, frozenset[EtatOrdre]] = {
+    EtatOrdre.ARRIVE: frozenset({EtatOrdre.EN_ATTENTE, EtatOrdre.ANNULE}),
+    EtatOrdre.EN_ATTENTE: frozenset({EtatOrdre.EN_COURS, EtatOrdre.ANNULE}),
+    EtatOrdre.EN_COURS: frozenset({
+        EtatOrdre.CONTROLE_QUALITE, EtatOrdre.ANNULE,
+    }),
+    EtatOrdre.CONTROLE_QUALITE: frozenset({
+        EtatOrdre.PRET_A_RECUPERER, EtatOrdre.EN_COURS, EtatOrdre.ANNULE,
+    }),
+    EtatOrdre.PRET_A_RECUPERER: frozenset({
+        EtatOrdre.REMIS, EtatOrdre.ANNULE,
+    }),
+    EtatOrdre.REMIS: frozenset(),
+    EtatOrdre.ANNULE: frozenset(),
+}
+
+
+class Ordre(TenantBase):
+    """Ordre de lavage : client, véhicule, services, prix figé, état."""
+
+    __tablename__ = "ordres"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    numero_ordre: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True,
+    )
+    client_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clients.id"), nullable=False,
+    )
+    vehicule_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicules.id"), nullable=False,
+    )
+    etat: Mapped[EtatOrdre] = mapped_column(
+        Enum(EtatOrdre, name="etat_ordre"), nullable=False,
+        default=EtatOrdre.ARRIVE,
+    )
+    total: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False, default=0)
+    devise: Mapped[str] = mapped_column(String(8), nullable=False, default="BIF")
+    observations: Mapped[str | None] = mapped_column(Text)
+    ticket_depot: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True,
+    )
+    code_remise: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True,
+    )
+    code_remise_utilise: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False,
+    )
+    motif_annulation: Mapped[str | None] = mapped_column(Text)
+    date_creation: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow,
+    )
+    date_modification: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow,
+    )
+    date_remise: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    def __repr__(self) -> str:
+        return f"<Ordre {self.numero_ordre} [{self.etat.value}]>"
+
+
+class LigneOrdre(TenantBase):
+    """Ligne de service d'un ordre — le prix est FIGÉ à la création."""
+
+    __tablename__ = "lignes_ordre"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    ordre_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ordres.id"), nullable=False,
+    )
+    prestation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("prestations.id"), nullable=False,
+    )
+    prix_unitaire: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    quantite: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class AffectationOrdre(TenantBase):
+    """Affectation d'un ou plusieurs employés à un ordre."""
+
+    __tablename__ = "affectations_ordre"
+    __table_args__ = (
+        UniqueConstraint("ordre_id", "employe_id", name="uq_affectation"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    ordre_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ordres.id"), nullable=False,
+    )
+    employe_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("employes.id"), nullable=False,
+    )
+    date_affectation: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow,
+    )
+
+
+class HistoriqueOrdre(TenantBase):
+    """Historique des transitions d'état d'un ordre (audit)."""
+
+    __tablename__ = "historique_ordres"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    ordre_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ordres.id"), nullable=False,
+    )
+    etat: Mapped[EtatOrdre] = mapped_column(
+        Enum(EtatOrdre, name="etat_ordre"), nullable=False,
+    )
+    employe_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    motif: Mapped[str | None] = mapped_column(Text)
+    date_heure: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow,
+    )
+

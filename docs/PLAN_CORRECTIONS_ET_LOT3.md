@@ -45,7 +45,15 @@
 - [ ] Routes protégées par JWT, avec vérification de permissions.
 
 ### B5. Tests TDD
-- [ ] Unit + intégration pour chaque entité, isolation entre tenants, 80%+ couverture.
+- [x] Unit + intégration pour chaque entité, isolation entre tenants, 80%+ couverture.
+
+## Phase C — Lot 4 (terminé le 02/12/2026)
+- [x] Modèles : Ordre, LigneOrdre (prix figé), AffectationOrdre, HistoriqueOrdre, EtatOrdre + transitions.
+- [x] API : création, lecture, changement d'état validé, annulation motivée, remise par code à usage unique, affectations multiples, historique.
+- [x] Ticket de dépôt et code à usage unique générés via `secrets`.
+- [x] 9 tests TDD (RED puis GREEN). 41 tests au total.
+- [x] Lint Ruff : 0 erreur.
+- [ ] NON FAIT volontairement : calcul des commissions (CDC V3 §7.4 — base de calcul non validée).
 
 ## Règles
 - TDD : test RED → implémentation GREEN → refactor.
