@@ -8,6 +8,7 @@ via pydantic-settings. Aucun secret n'est codé en dur.
 from pathlib import Path
 from urllib.parse import quote_plus
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Racine du projet (deux niveaux au-dessus de ce fichier)
@@ -61,6 +62,16 @@ class Settings(BaseSettings):
             f"postgresql+psycopg://{self.db_user}:{pw}"
             f"@{self.db_host}:{self.db_port}/{tenant_db_name}"
         )
+
+    @field_validator("secret_key", "db_password")
+    @classmethod
+    def _secrets_non_vides(cls, valeur: str, info) -> str:
+        """Refuse les secrets vides (sécurité JWT / DB)."""
+        if not valeur or not valeur.strip():
+            raise ValueError(
+                f"{info.field_name} ne peut pas être vide — définissez-le dans .env"
+            )
+        return valeur
 
     @property
     def is_development(self) -> bool:

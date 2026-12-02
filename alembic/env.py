@@ -5,10 +5,16 @@ Charge automatiquement l'URL de la base depuis la configuration
 de l'application (server.config.settings).
 """
 
+import sys
 from logging.config import fileConfig
+from pathlib import Path
+
+from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+
+# Permettre l'exécution de `alembic` depuis la racine du projet
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from server.config import settings
 from server.models.base import Base
@@ -32,7 +38,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Injecter l'URL de la base depuis la config applicative
-config.set_main_option("sqlalchemy.url", settings.central_database_url)
+config.set_main_option(
+    "sqlalchemy.url", settings.central_database_url.replace("%", "%%")
+)
 
 # Metadata cible pour l'autogénération
 target_metadata = Base.metadata

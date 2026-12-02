@@ -133,9 +133,55 @@ def provisionner_entreprise(
             CleEntreprise.produit == produit,
             CleEntreprise.statut == StatutCle.ACTIVE,
         ).first()
-        logger.info(
-            "Entreprise %s existe déjà (idempotent).", email_proprietaire,
-        )
+
+        # Récupération : un provisioning en échec doit pouvoir être relancé
+        # (CDC V3 §3.1). On reprend exactement aux étapes manquantes.
+        if tenant and tenant.etat_provisionnement == EtatProvisionnement.ECHEC:
+            logger.info(
+                "Reprise du provisioning pour %s (état ECHEC).", email_proprietaire,
+            )
+            nom_base = tenant.nom_base
+            try:
+                creer_base_tenant(nom_base)
+                appliquer_schema_tenant(nom_base)
+                abonnement = db.query(Abonnement).filter(
+                    Abonnement.entreprise_id == existante.id,
+                    Abonnement.produit == produit,
+                ).first()
+                if not abonnement:
+                    machines = QUOTAS_FORFAIT.get(forfait) or 0
+                    maintenant = datetime.now(UTC)
+                    db.add(Abonnement(
+                        entreprise_id=existante.id,
+                        produit=produit,
+                        forfait=forfait,
+                        machines_autorisees=machines,
+                        date_debut=maintenant,
+                        date_echeance=maintenant + timedelta(days=30),
+                        statut=StatutAbonnement.ACTIF,
+                        renouvellement_auto=False,
+                    ))
+                tenant.etat_provisionnement = EtatProvisionnement.PRET
+                db.commit()
+            except Exception:
+                logger.exception("Échec reprise provisioning %s", nom_base)
+                tenant.etat_provisionnement = EtatProvisionnement.ECHEC
+                db.commit()
+                return {
+                    "succes": False,
+                    "message": "Reprise du provisioning impossible.",
+                    "entreprise_id": existante.id,
+                    "cle_entreprise": cle.cle if cle else None,
+                    "tenant_id": tenant.id,
+                    "etat_provisionnement": EtatProvisionnement.ECHEC,
+                    "forfait": forfait,
+                    "machines_autorisees": QUOTAS_FORFAIT.get(forfait, 0),
+                }
+        else:
+            logger.info(
+                "Entreprise %s existe déjà (idempotent).", email_proprietaire,
+            )
+
         return {
             "succes": True,
             "message": "Entreprise déjà provisionnée.",
@@ -184,7 +230,7 @@ def provisionner_entreprise(
     # ── 4. Créer la base PostgreSQL ───────────────────────────
     try:
         creer_base_tenant(nom_base)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — provisioning doit capturer toute erreur DDL
         logger.error("Échec création base %s : %s", nom_base, exc)
         tenant.etat_provisionnement = EtatProvisionnement.ECHEC
         db.commit()
@@ -202,7 +248,7 @@ def provisionner_entreprise(
     # ── 5. Appliquer le schéma initial ────────────────────────
     try:
         appliquer_schema_tenant(nom_base)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — provisioning doit capturer toute erreur DDL
         logger.error("Échec schéma sur %s : %s", nom_base, exc)
         tenant.etat_provisionnement = EtatProvisionnement.ECHEC
         db.commit()

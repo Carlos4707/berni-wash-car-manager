@@ -9,7 +9,11 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import (
+    InvalidHashError,
+    VerificationError,
+    VerifyMismatchError,
+)
 
 from server.config import settings
 
@@ -26,7 +30,7 @@ def verify_password(plain: str, hashed: str) -> bool:
     """Vérifie un mot de passe contre son hash Argon2id."""
     try:
         return _ph.verify(hashed, plain)
-    except VerifyMismatchError:
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 
 

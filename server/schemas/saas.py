@@ -9,7 +9,7 @@ Compatibles avec les API du portail V2 :
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 from shared.enums import (
     EtatProvisionnement,
@@ -110,7 +110,7 @@ class CreationEntrepriseRequest(BaseModel):
     """Requête de création d'une entreprise et provisionnement."""
     nom_commercial: str = Field(..., min_length=2, max_length=255)
     raison_sociale: str | None = Field(default=None, max_length=255)
-    email_proprietaire: str = Field(..., max_length=255)
+    email_proprietaire: EmailStr = Field(..., max_length=255)
     telephone_proprietaire: str = Field(..., min_length=4, max_length=50)
     forfait: TypeForfait = Field(default=TypeForfait.BASIC)
     produit: Produit = Field(default=Produit.BERNI_WASH)

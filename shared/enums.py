@@ -70,6 +70,18 @@ class ResultatAction(str, enum.Enum):
     REFUSE = "refuse"
 
 
+# ── Rôles métier autorisés (Lot 2) ───────────────────────────────
+
+ROLES_AUTORISES: frozenset[str] = frozenset({
+    "Administrateur",
+    "Gérant",
+    "Caissier",
+    "Laveur",
+    "Responsable qualité",
+    "Superviseur",
+})
+
+
 # ── Quotas par forfait (CDC V3 §5.1) ─────────────────────────────
 
 QUOTAS_FORFAIT: dict[TypeForfait, int | None] = {

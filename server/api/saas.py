@@ -12,6 +12,7 @@ CDC V3 §15 : préserver la compatibilité avec les API déjà publiées.
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from server.api.deps import get_db
@@ -61,13 +62,19 @@ def creer_entreprise(
             produit=request.produit,
         )
     except Exception as exc:
-        logger.error("Erreur provisioning : %s", exc, exc_info=True)
+        logger.exception("Erreur provisioning")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Erreur lors du provisionnement.",
         ) from exc
 
-    return CreationEntrepriseResponse(**resultat)
+    reponse = CreationEntrepriseResponse(**resultat)
+    if not reponse.succes:
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content=reponse.model_dump(mode="json"),
+        )
+    return reponse
 
 
 # ══════════════════════════════════════════════════════════════════

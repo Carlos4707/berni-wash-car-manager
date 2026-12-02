@@ -11,27 +11,32 @@ l'API HTTPS.
 """
 
 from collections.abc import Generator
+from threading import Lock
 
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from server.config import settings
 
-# Cache des engines tenant (clé = nom de la base)
+# Cache des engines tenant (clé = nom de la base) — accès thread-safe
 _tenant_engines: dict[str, Engine] = {}
+_engines_lock = Lock()
 
 
 def get_tenant_engine(db_name: str) -> Engine:
-    """Retourne un engine pour la base tenant, avec cache."""
-    if db_name not in _tenant_engines:
-        _tenant_engines[db_name] = create_engine(
-            settings.tenant_database_url(db_name),
-            echo=settings.debug,
-            pool_pre_ping=True,
-            pool_size=5,
-            max_overflow=10,
-        )
-    return _tenant_engines[db_name]
+    """Retourne un engine pour la base tenant, avec cache thread-safe."""
+    with _engines_lock:
+        engine = _tenant_engines.get(db_name)
+        if engine is None:
+            engine = create_engine(
+                settings.tenant_database_url(db_name),
+                echo=settings.debug,
+                pool_pre_ping=True,
+                pool_size=5,
+                max_overflow=10,
+            )
+            _tenant_engines[db_name] = engine
+        return engine
 
 
 def get_tenant_session(db_name: str) -> Generator[Session, None, None]:
@@ -53,13 +58,16 @@ def get_tenant_session(db_name: str) -> Generator[Session, None, None]:
 
 def dispose_tenant_engine(db_name: str) -> None:
     """Libère les connexions d'un engine tenant (utile pour les tests)."""
-    engine = _tenant_engines.pop(db_name, None)
+    with _engines_lock:
+        engine = _tenant_engines.pop(db_name, None)
     if engine is not None:
         engine.dispose()
 
 
 def dispose_all_tenant_engines() -> None:
     """Libère tous les engines tenant."""
-    for engine in _tenant_engines.values():
+    with _engines_lock:
+        engines = list(_tenant_engines.values())
+        _tenant_engines.clear()
+    for engine in engines:
         engine.dispose()
-    _tenant_engines.clear()

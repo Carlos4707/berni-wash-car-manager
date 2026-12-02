@@ -13,8 +13,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from server.api.saas import router as saas_router
 from server.api.employes import router as employes_router
+from server.api.saas import router as saas_router
 from server.config import settings
 from server.core.database import central_engine
 from server.models.base import Base
@@ -56,6 +56,8 @@ async def lifespan(app: FastAPI):
     yield
 
     # Nettoyage
+    from server.core.tenant_db import dispose_all_tenant_engines
+    dispose_all_tenant_engines()
     central_engine.dispose()
     logger.info("Connexions libérées. Arrêt terminé.")
 

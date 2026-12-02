@@ -78,12 +78,23 @@ def _calculer_capacite_totale(
 def _compter_machines_actives(
     db: Session,
     entreprise_id,
+    produit: Produit | None = None,
 ) -> int:
-    """Compte le nombre de machines actives pour l'entreprise."""
-    return db.query(func.count(Machine.id)).filter(
+    """
+    Compte les machines actives de l'entreprise POUR UN PRODUIT donné.
+
+    Le quota d'un produit ne doit pas être consommé par les machines
+    d'un autre produit (CDC V3 §5.1).
+    """
+    query = db.query(func.count(Machine.id)).filter(
         Machine.entreprise_id == entreprise_id,
         Machine.statut == StatutMachine.ACTIVE,
-    ).scalar() or 0
+    )
+    if produit is not None:
+        query = query.join(Tenant, Machine.tenant_id == Tenant.id).filter(
+            Tenant.produit == produit,
+        )
+    return query.scalar() or 0
 
 
 def _journaliser(
@@ -98,6 +109,12 @@ def _journaliser(
     empreinte_materielle: str | None = None,
 ) -> None:
     """Enregistre une entrée dans le journal d'activation."""
+    # Ne jamais stocker l'empreinte matérielle en clair (CDC V3 §2.3)
+    if empreinte_materielle is not None:
+        import hashlib
+        empreinte_materielle = hashlib.sha256(
+            empreinte_materielle.encode("utf-8")
+        ).hexdigest()
     entree = JournalActivation(
         machine_id=machine_id,
         entreprise_id=entreprise_id,
@@ -160,7 +177,7 @@ def activer_machine(
         }
 
     # ── 2. Vérifier l'entreprise et l'abonnement ─────────────
-    entreprise = db.query(Entreprise).get(cle.entreprise_id)
+    entreprise = db.get(Entreprise, cle.entreprise_id)
     if not entreprise or entreprise.statut != StatutEntreprise.ACTIVE:
         _journaliser(
             db,
@@ -227,7 +244,7 @@ def activer_machine(
 
     # ── 3. Vérifier le quota ──────────────────────────────────
     capacite = _calculer_capacite_totale(db, entreprise.id, produit)
-    machines_actives = _compter_machines_actives(db, entreprise.id)
+    machines_actives = _compter_machines_actives(db, entreprise.id, produit)
 
     # Vérifier si la machine est déjà enregistrée (réactivation idempotente)
     machine_existante = db.query(Machine).filter(
@@ -256,7 +273,7 @@ def activer_machine(
             }
 
         # Même machine, même empreinte — réponse idempotente
-        tenant = db.query(Tenant).get(machine_existante.tenant_id)
+        tenant = db.get(Tenant, machine_existante.tenant_id)
         _journaliser(
             db,
             machine_id=machine_existante.id,
@@ -391,7 +408,7 @@ def verifier_machine(
         }
 
     # ── Vérifier l'entreprise ─────────────────────────────────
-    entreprise = db.query(Entreprise).get(cle.entreprise_id)
+    entreprise = db.get(Entreprise, cle.entreprise_id)
     if not entreprise or entreprise.statut != StatutEntreprise.ACTIVE:
         return {
             "valide": False,
@@ -457,7 +474,7 @@ def verifier_machine(
         }
 
     # ── Vérifier le tenant ────────────────────────────────────
-    tenant = db.query(Tenant).get(machine.tenant_id)
+    tenant = db.get(Tenant, machine.tenant_id)
 
     # ── Mise à jour et journalisation ─────────────────────────
     machine.date_derniere_verification = maintenant
