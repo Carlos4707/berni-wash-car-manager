@@ -9,16 +9,17 @@ n'existent pas encore (checkfirst=True). Compatible avec une base
 développement déjà initialisée par ``Base.metadata.create_all``.
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 revision: str = '46ace11ee075'
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 UUID = postgresql.UUID(as_uuid=True)
 
@@ -34,8 +35,13 @@ def upgrade() -> None:
 
     from server.models.base import Base
     from server.models.registre import (  # noqa: F401
-        Abonnement, CleEntreprise, Entreprise, Extension,
-        JournalActivation, Machine, Tenant,
+        Abonnement,
+        CleEntreprise,
+        Entreprise,
+        Extension,
+        JournalActivation,
+        Machine,
+        Tenant,
     )
     Base.metadata.create_all(bind=bind, checkfirst=True, tables=[
         Base.metadata.tables[n]
@@ -46,4 +52,3 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Destruction jamais automatique (CDC V3 §19) — aucune suppression."""
-    pass

@@ -9,10 +9,21 @@ Ce module utilise sa propre Base déclarative pour isoler
 les métadonnées tenant des métadonnées du registre central.
 """
 
+import enum
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -163,3 +174,157 @@ class JournalAudit(TenantBase):
 
     def __repr__(self) -> str:
         return f"<Audit {self.action} sur {self.objet} par {self.employe_id}>"
+
+
+# ══════════════════════════════════════════════════════════════════
+#  LOT 3 — Clients, véhicules, catégories, prestations, tarifs
+#  Référence : CDC V3 §7.1 et §7.2
+# ══════════════════════════════════════════════════════════════════
+
+
+class TypeClient(str, enum.Enum):
+    """Type de client (CDC V3 §7.1)."""
+
+    PARTICULIER = "particulier"
+    PROFESSIONNEL = "professionnel"
+    OCCASIONNEL = "occasionnel"
+
+
+class CategorieVehicule(TenantBase):
+    """Catégorie de véhicule utilisée pour les tarifs (CDC V3 §7.2)."""
+
+    __tablename__ = "categories_vehicules"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    nom: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+
+    def __repr__(self) -> str:
+        return f"<CategorieVehicule {self.nom}>"
+
+
+class Client(TenantBase):
+    """Client de l'entreprise — particulier, professionnel ou occasionnel."""
+
+    __tablename__ = "clients"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    type_client: Mapped[TypeClient] = mapped_column(
+        Enum(TypeClient, name="type_client"), nullable=False,
+        default=TypeClient.PARTICULIER,
+    )
+    nom: Mapped[str] = mapped_column(String(128), nullable=False)
+    postnom: Mapped[str | None] = mapped_column(String(128))
+    raison_sociale: Mapped[str | None] = mapped_column(String(255))
+    telephone: Mapped[str | None] = mapped_column(String(32))
+    email: Mapped[str | None] = mapped_column(String(128))
+    adresse: Mapped[str | None] = mapped_column(Text)
+    actif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    date_creation: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow,
+    )
+
+    def __repr__(self) -> str:
+        return f"<Client {self.nom} [{self.type_client.value}]>"
+
+
+class Vehicule(TenantBase):
+    """Véhicule d'un client (plusieurs véhicules par propriétaire)."""
+
+    __tablename__ = "vehicules"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    client_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clients.id"), nullable=False,
+    )
+    plaque: Mapped[str] = mapped_column(String(32), nullable=False)
+    marque: Mapped[str | None] = mapped_column(String(64))
+    modele: Mapped[str | None] = mapped_column(String(64))
+    categorie_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("categories_vehicules.id"),
+    )
+    couleur: Mapped[str | None] = mapped_column(String(64))
+    observations: Mapped[str | None] = mapped_column(Text)
+    actif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    date_creation: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow,
+    )
+
+    def __repr__(self) -> str:
+        return f"<Vehicule {self.plaque}>"
+
+
+class HistoriqueProprietaire(TenantBase):
+    """Historique des changements de propriétaire d'un véhicule."""
+
+    __tablename__ = "historique_proprietaires"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    vehicule_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicules.id"), nullable=False,
+    )
+    client_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clients.id"), nullable=False,
+    )
+    date_debut: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow,
+    )
+    date_fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Prestation(TenantBase):
+    """Service de lavage proposé par l'entreprise (CDC V3 §7.2)."""
+
+    __tablename__ = "prestations"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    nom: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    duree_minutes: Mapped[int | None] = mapped_column(Integer)
+    actif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<Prestation {self.nom}>"
+
+
+class Tarif(TenantBase):
+    """
+    Tarif d'une prestation pour une catégorie de véhicule.
+
+    CDC V3 §7.2 : les prix utilisés dans une vente sont figés dans
+    l'historique (le Lot 4/5 figera le prix dans l'ordre de lavage).
+    """
+
+    __tablename__ = "tarifs"
+    __table_args__ = (
+        UniqueConstraint(
+            "prestation_id", "categorie_id", name="uq_tarif_prestation_categorie",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4,
+    )
+    prestation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("prestations.id"), nullable=False,
+    )
+    categorie_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("categories_vehicules.id"), nullable=False,
+    )
+    prix: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    devise: Mapped[str] = mapped_column(String(8), nullable=False, default="BIF")
+    actif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    date_modification: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow,
+    )
+

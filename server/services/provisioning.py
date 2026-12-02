@@ -87,7 +87,8 @@ def appliquer_schema_tenant(nom_base: str) -> None:
     logger.info("Application du schéma initial sur %s", nom_base)
     engine = get_tenant_engine(nom_base)
 
-    # Import des modèles tenant pour create_all
+    # Import des modèles tenant pour create_all (y compris Lot 3)
+    import server.models.tenant_base  # noqa: F401 — enregistre toutes les tables
     from server.models.tenant_base import TenantBase
 
     TenantBase.metadata.create_all(bind=engine)
