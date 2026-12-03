@@ -63,6 +63,7 @@ class FactureResponse(BaseModel):
     montant_paye: float
     montant_avoirs: float
     solde: float
+    solde_credit_client: bool = False
     devise: str
     taux_taxe: float
     motif_annulation: str | None = None
@@ -94,6 +95,7 @@ class SoldeResponse(BaseModel):
     montant_paye: float
     montant_avoirs: float
     solde: float
+    solde_credit_client: bool = False
     devise: str
 
 

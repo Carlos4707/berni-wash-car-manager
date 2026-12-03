@@ -174,7 +174,12 @@ def recalculer_solde(facture: Facture) -> None:
     paye = a_float(facture.montant_paye)
     total = a_float(facture.total)
     avoirs = a_float(facture.montant_avoirs)
-    facture.solde = max(0.0, round(total - paye - avoirs, 2))
+    # Le solde est toujours positif : il représente soit le montant dû
+    # par le client, soit (après un avoir sur facture payée) le montant
+    # dû au client. Le sens est porté par ``solde_credit_client``.
+    brut = round(total - paye - avoirs, 2)
+    facture.solde = abs(brut)
+    facture.solde_credit_client = brut < 0
     if facture.statut in (EtatFacture.ANNULEE, EtatFacture.REMBOURSEE):
         return
     if avoirs > 0 and paye >= total - avoirs:

@@ -274,6 +274,7 @@ def lire_solde_facture(facture_id, auth: Auth = Depends(get_current_employe)):
         montant_paye=a_float(facture.montant_paye),
         montant_avoirs=a_float(facture.montant_avoirs),
         solde=a_float(facture.solde),
+        solde_credit_client=bool(facture.solde_credit_client),
         devise=facture.devise,
     )
 

@@ -138,6 +138,9 @@ class Facture(TenantBase):
         Numeric(14, 2), nullable=False, default=0,
     )
     solde: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    solde_credit_client: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False,
+    )
     devise: Mapped[str] = mapped_column(String(8), nullable=False, default="BIF")
     taux_taxe: Mapped[float] = mapped_column(
         Numeric(5, 2), nullable=False, default=0,
