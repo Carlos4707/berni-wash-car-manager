@@ -13,9 +13,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from server.api.caisse import router as caisse_router
 from server.api.catalogue import router as catalogue_router
 from server.api.clients import router as clients_router
 from server.api.employes import router as employes_router
+from server.api.facturation import router as facturation_router
 from server.api.ordres import router as ordres_router
 from server.api.saas import router as saas_router
 from server.config import settings
@@ -83,6 +85,8 @@ app.include_router(employes_router)
 app.include_router(catalogue_router)
 app.include_router(clients_router)
 app.include_router(ordres_router)
+app.include_router(facturation_router)
+app.include_router(caisse_router)
 
 
 # ── Endpoint de santé ─────────────────────────────────────────────

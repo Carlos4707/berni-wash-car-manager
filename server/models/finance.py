@@ -26,7 +26,6 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
-    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -151,6 +150,7 @@ class Facture(TenantBase):
     cle_idempotence: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True,
     )
+    empreinte_request: Mapped[str | None] = mapped_column(Text)
     date_creation: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow,
     )
@@ -243,6 +243,7 @@ class Paiement(TenantBase):
     cle_idempotence: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True,
     )
+    empreinte_request: Mapped[str | None] = mapped_column(Text)
     employe_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("employes.id"),
     )
@@ -301,6 +302,7 @@ class Avoir(TenantBase):
     cle_idempotence: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True,
     )
+    empreinte_request: Mapped[str | None] = mapped_column(Text)
     employe_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("employes.id"),
     )
@@ -332,6 +334,7 @@ class Remboursement(TenantBase):
     cle_idempotence: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True,
     )
+    empreinte_request: Mapped[str | None] = mapped_column(Text)
     employe_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("employes.id"),
     )
@@ -383,6 +386,7 @@ class SessionCaisse(TenantBase):
     cle_idempotence: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True,
     )
+    empreinte_request: Mapped[str | None] = mapped_column(Text)
 
 
 class MouvementCaisse(TenantBase):
@@ -417,6 +421,7 @@ class MouvementCaisse(TenantBase):
     cle_idempotence: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True,
     )
+    empreinte_request: Mapped[str | None] = mapped_column(Text)
     date_heure: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow,
     )
@@ -451,6 +456,7 @@ class Depense(TenantBase):
     cle_idempotence: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True,
     )
+    empreinte_request: Mapped[str | None] = mapped_column(Text)
     employe_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("employes.id"),
     )

@@ -16,9 +16,12 @@ import logging
 import sys
 from pathlib import Path
 
+from sqlalchemy import text
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Importer toutes les définitions de tables tenant
+import server.models.finance
 import server.models.tenant_base  # noqa: F401
 from server.core.database import CentralSessionLocal
 from server.core.tenant_db import (
@@ -32,10 +35,27 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+COLONNES_ADDITIVES_LOT5 = {
+    "factures": "empreinte_request",
+    "paiements": "empreinte_request",
+    "avoirs": "empreinte_request",
+    "remboursements": "empreinte_request",
+    "sessions_caisse": "empreinte_request",
+    "mouvements_caisse": "empreinte_request",
+    "depenses": "empreinte_request",
+}
+
+
 def migrer_un_tenant(nom_base: str) -> None:
     """Crée les tables manquantes dans une base tenant (additif)."""
     engine = get_tenant_engine(nom_base)
     TenantBase.metadata.create_all(bind=engine, checkfirst=True)
+    # Ajout idempotent de colonnes sur les bases créées avant le lot 5.
+    with engine.begin() as conn:
+        for table, colonne in COLONNES_ADDITIVES_LOT5.items():
+            conn.execute(text(
+                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {colonne} TEXT"
+            ))
     logger.info("Schéma tenant vérifié : %s", nom_base)
 
 

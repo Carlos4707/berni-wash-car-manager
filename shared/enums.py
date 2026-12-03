@@ -76,6 +76,7 @@ ROLES_AUTORISES: frozenset[str] = frozenset({
     "Administrateur",
     "Gérant",
     "Caissier",
+    "Comptable",
     "Laveur",
     "Responsable qualité",
     "Superviseur",
