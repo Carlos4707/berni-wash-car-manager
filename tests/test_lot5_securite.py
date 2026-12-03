@@ -215,7 +215,9 @@ def test_journal_audit_opeation_financiere(client):
     tdb.close()
 
 
-def test_aucune_table_commission(client):
+def test_tables_commission_presentes_au_lot6(client):
+    """Lot 5 : aucune table de commission n'était créée. Lot 6 : elles
+    existent (décision validée) et aucune suppression n'est exposée."""
     _, _h = _tenant(client, "sec6@test.com")
     db = CentralSessionLocal()
     nom = db.query(Tenant).first().nom_base
@@ -223,7 +225,17 @@ def test_aucune_table_commission(client):
     engine = get_tenant_engine(nom)
     from sqlalchemy import inspect
     tables = inspect(engine).get_table_names()
-    assert not [t for t in tables if "commission" in t.lower()]
+    attentes = {
+        "regles_commission", "commissions", "historique_commissions",
+        "ajustements_commission", "paiements_commission",
+    }
+    assert attentes <= set(tables)
+    # Aucune route de suppression directe d'une commission calculée.
+    assert not [
+        r for r in client.app.routes
+        if "commission" in getattr(r, "path", "")
+        and "DELETE" in getattr(r, "methods", set())
+    ]
 
 
 def test_sans_jwt_refuse(client):
