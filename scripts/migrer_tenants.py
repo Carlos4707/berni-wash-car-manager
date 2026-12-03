@@ -21,6 +21,7 @@ from sqlalchemy import text
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Importer toutes les définitions de tables tenant
+import server.models.commission
 import server.models.finance
 import server.models.tenant_base  # noqa: F401
 from server.core.database import CentralSessionLocal
@@ -60,8 +61,10 @@ def migrer_un_tenant(nom_base: str) -> None:
     from sqlalchemy.orm import Session
 
     from server.services.permissions_finance import assurer_permissions_finance
+    from server.services.permissions_lot6 import assurer_permissions_lot6
     with Session(engine) as tdb:
         assurer_permissions_finance(tdb)
+        assurer_permissions_lot6(tdb)
     logger.info("Schéma tenant vérifié : %s", nom_base)
 
 

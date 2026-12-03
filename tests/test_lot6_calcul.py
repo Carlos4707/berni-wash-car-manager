@@ -27,7 +27,7 @@ def client():
 @pytest.fixture(autouse=True)
 def _nettoyer():
     try:
-        import server.models.commission  # noqa: F401 — tables lot 6
+        import server.models.commission
     except ModuleNotFoundError:
         pass  # RED : le module n'existe pas encore
     import server.models.finance  # noqa: F401 — tables lot 5
