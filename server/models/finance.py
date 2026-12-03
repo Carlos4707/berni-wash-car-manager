@@ -28,7 +28,7 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from server.models.tenant_base import TenantBase
 
@@ -159,6 +159,11 @@ class Facture(TenantBase):
     )
     date_validation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    lignes: Mapped[list["LigneFacture"]] = relationship(
+        back_populates="facture", cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
     def __repr__(self) -> str:
         return f"<Facture {self.numero_facture} [{self.statut.value}]>"
 
@@ -192,6 +197,8 @@ class LigneFacture(TenantBase):
     )
     montant_ligne: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
     devise: Mapped[str] = mapped_column(String(8), nullable=False, default="BIF")
+
+    facture: Mapped["Facture"] = relationship(back_populates="lignes")
 
 
 class HistoriqueFacture(TenantBase):

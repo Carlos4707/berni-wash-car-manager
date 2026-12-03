@@ -45,6 +45,7 @@ from server.services.finance import (
     generer_numero,
     journaliser,
     solde_theorique_session,
+    transaction,
     verifier_idempotence,
 )
 
@@ -68,18 +69,8 @@ def _reponse_idempotente(donnees: BaseModel) -> JSONResponse:
 
 
 def _transaction(tdb: Session, action: str) -> None:
-    try:
-        tdb.commit()
-    except HTTPException:
-        tdb.rollback()
-        raise
-    except Exception:
-        tdb.rollback()
-        logger.exception("Erreur lors de %s", action)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Erreur interne lors de l'opération financière.",
-        )
+    """Alias de compatibilité — la logique est centralisée dans le service."""
+    transaction(tdb, action)
 
 
 def _session_ouverte(tdb: Session, employe_id: UUID) -> SessionCaisse | None:

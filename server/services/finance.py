@@ -26,6 +26,27 @@ from server.models.tenant_base import JournalAudit, Ordre
 logger = logging.getLogger(__name__)
 
 
+def transaction(tdb: Session, action: str) -> None:
+    """
+    Commit d'une opération financière, avec rollback et erreur métier.
+
+    Fonction centrale partagée par les routers de facturation et de caisse :
+    une seule source de vérité pour la gestion des échecs de commit.
+    """
+    try:
+        tdb.commit()
+    except HTTPException:
+        tdb.rollback()
+        raise
+    except Exception:
+        tdb.rollback()
+        logger.exception("Erreur lors de %s", action)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erreur interne lors de l'opération financière.",
+        )
+
+
 def a_float(valeur: Any) -> float:
     """Convertit un Decimal SQLAlchemy en float pour les réponses API."""
     if valeur is None:
@@ -263,18 +284,12 @@ def journaliser(
 
 
 def charger_facture(tdb: Session, facture: Facture) -> Any:
-    """Construit la réponse avec lignes chargées explicitement."""
-    from server.models.finance import LigneFacture
-    from server.schemas.facturation import (
-        FactureResponse,
-        LigneFactureResponse,
-    )
-    lignes = tdb.query(LigneFacture).filter(
-        LigneFacture.facture_id == facture.id
-    ).all()
-    data = FactureResponse.model_validate(facture)
-    data.lignes = [LigneFactureResponse.model_validate(lg) for lg in lignes]
-    return data
+    """
+    Construit la réponse avec les lignes déjà chargées par la relation
+    ``selectinload``. Aucune requête supplémentaire (plus de N+1).
+    """
+    from server.schemas.facturation import FactureResponse
+    return FactureResponse.model_validate(facture)
 
 
 def solde_theorique_session(tdb: Session, session: SessionCaisse) -> float:

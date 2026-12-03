@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from server.api.deps import exiger_permission, get_current_employe
 from server.models.finance import (
@@ -66,6 +66,7 @@ from server.services.finance import (
     generer_numero,
     journaliser,
     recalculer_solde,
+    transaction,
     verifier_idempotence,
 )
 
@@ -102,18 +103,8 @@ def _reponse_idempotente(donnees: BaseModel) -> JSONResponse:
 
 
 def _transaction(tdb: Session, action: str) -> None:
-    try:
-        tdb.commit()
-    except HTTPException:
-        tdb.rollback()
-        raise
-    except Exception:
-        tdb.rollback()
-        logger.exception("Erreur lors de %s", action)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Erreur interne lors de l'opération financière.",
-        )
+    """Alias de compatibilité — la logique est centralisée dans le service."""
+    transaction(tdb, action)
 
 
 # ── Factures ───────────────────────────────────────────────────────
@@ -186,8 +177,14 @@ def creer_facture(payload: FactureCreate, auth: Auth = Depends(get_current_emplo
 def lire_factures(auth: Auth = Depends(get_current_employe)):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "factures:read")
-    factures = tdb.query(Facture).order_by(Facture.date_creation.desc()).all()
-    return [charger_facture(tdb, f) for f in factures]
+    # Chargement groupé des lignes : évite une requête par facture (N+1).
+    factures = (
+        tdb.query(Facture)
+        .options(selectinload(Facture.lignes))
+        .order_by(Facture.date_creation.desc())
+        .all()
+    )
+    return [FactureResponse.model_validate(f) for f in factures]
 
 
 @router.get("/factures/{facture_id}", response_model=FactureResponse)
@@ -367,10 +364,11 @@ def creer_paiement(payload: PaiementCreate, auth: Auth = Depends(get_current_emp
                 "paiement_id": str(paiement.id), "montant": payload.montant,
             }),
         ))
+    etat_avant_paiement = facture.statut.value
     facture.montant_paye = round(a_float(facture.montant_paye) + payload.montant, 2)
     recalculer_solde(facture)
     _journaliser_facture(
-        tdb, facture, emp, "PAIEMENT", facture.statut.value, None,
+        tdb, facture, emp, etat_avant_paiement, facture.statut.value, None,
     )
     snapshot = (
         f"Facture {facture.numero_facture} | Total {facture.total} {facture.devise}"
@@ -525,8 +523,18 @@ def creer_remboursement(
         if deja_rembourse_total >= float(paiement.montant):
             paiement.annule = True
             facture.statut = EtatFacture.REMBOURSEE
-            facture.solde = 0.0
-            facture.solde_credit_client = False
+            # Un remboursement total ne doit pas effacer un solde créditeur
+            # déjà créé par un avoir : le montant reste dû au client.
+            avoirs = a_float(facture.montant_avoirs)
+            solde_credit = bool(facture.solde_credit_client)
+            if avoirs > 0 or solde_credit:
+                facture.solde_credit_client = True
+                facture.solde = round(
+                    max(avoirs, a_float(facture.solde)), 2,
+                )
+            else:
+                facture.solde = 0.0
+                facture.solde_credit_client = False
         else:
             recalculer_solde(facture)
         _journaliser_facture(
