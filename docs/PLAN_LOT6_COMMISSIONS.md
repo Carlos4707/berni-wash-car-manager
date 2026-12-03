@@ -296,3 +296,4 @@ Checkpoints Git sur `master` (lot 6) :
 - `9a49d2c feat(lot6): modeles, regles, calcul de commission figees et cycle de vie (GREEN reproducer)`
 - `28ad71f test(lot6): remplace garantie lot5 par presence tables commission et absence DELETE`
 - `bd10491 fix(lot6): idempotence calcul par cle derivee et resolution taux sans prestation`
+- `f7c4342 test(lot6): add regles, cycle, securite tests and robust shared fixtures` (120 tests PASS)
