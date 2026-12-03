@@ -320,7 +320,7 @@ def ajuster_depuis_evenement(
     motif: str,
     employe_id: uuid.UUID,
     origine_id: uuid.UUID | None = None,
-    montant_apres: float = 0.0,
+    montant_apres: float | None = None,
 ) -> list[AjustementCommission]:
     """
     Hook best-effort appelé depuis l'annulation d'ordre, l'avoir et le
@@ -341,12 +341,21 @@ def ajuster_depuis_evenement(
     resultats: list[AjustementCommission] = []
     for commission in commissions:
         cle = uuid.uuid4()
+        # Montant conservateur : on ne réduit la commission que si
+        # l'événement le demande explicitement (annulation d'ordre).
+        # Un avoir partiel est tracé sans changer le montant tant que la
+        # règle de pro-rata n'est pas validée par l'éditeur.
+        cible = (
+            montant_apres
+            if montant_apres is not None
+            else montant_effectif(tdb, commission)
+        )
         try:
             resultats.append(ajuster_commission(
                 tdb, commission,
                 type_ajustement=type_ajustement,
                 motif=motif,
-                montant_apres=montant_apres,
+                montant_apres=cible,
                 origine_id=origine_id,
                 employe_id=employe_id,
                 cle_idempotence=cle,

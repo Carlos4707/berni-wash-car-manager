@@ -183,7 +183,7 @@ def changer_etat(
             tdb, ordre_id=ordre.id,
             type_ajustement=TypeAjustement.ANNULATION_ORDRE,
             motif=f"Annulation d'ordre : {payload.motif}",
-            origine_id=ordre.id, employe_id=emp.id,
+            origine_id=ordre.id, employe_id=emp.id, montant_apres=0.0,
         )
     return _charger_reponse(tdb, ordre)
 
