@@ -33,7 +33,7 @@ Le projet est conçu comme une plateforme **SaaS multi-entreprises et multiposte
 
 L'objectif est de faire évoluer la gestion quotidienne d'un centre de lavage vers un système centralisé, traçable, sécurisé et configurable.
 
-> **État du projet :** développement en cours. Le dépôt contient actuellement une API FastAPI et les premières briques métier. L'application graphique desktop, la facturation complète, la caisse, les notifications et la synchronisation hors ligne font partie des étapes de développement à venir. Voir [l'état réel des fonctionnalités](#-état-du-développement).
+> **État du projet :** développement en cours. Le dépôt contient une API FastAPI, les briques métier des lots 1 à 5 (registre, employés, clients, catalogue, ordres de lavage, facturation et caisse). L'application graphique desktop, les notifications, le calcul des commissions et la synchronisation hors ligne font partie des étapes à venir. Voir [l'état réel des fonctionnalités](#-état-du-développement).
 
 ## 🎯 Pourquoi ce projet ?
 
@@ -157,10 +157,8 @@ Les transitions sont contrôlées par le backend. Un ordre ne peut pas passer di
 
 Les éléments suivants appartiennent à la vision fonctionnelle du produit, mais ne doivent pas être considérés comme déjà livrés :
 
-- Factures, paiements partiels, remboursements et reçus.
-- Caisse, mouvements financiers et clôtures de caisse.
-- Rapports financiers et statistiques d'activité.
-- Calcul et suivi des commissions des laveurs.
+- Rapports financiers et statistiques d'activité avancés.
+- Calcul et suivi des commissions des laveurs (base de calcul à valider, CDC V3 §7.4).
 - Notifications au client lorsque son véhicule est prêt.
 - Application desktop avec interface PySide6.
 - Base SQLite locale sur chaque poste.
@@ -257,6 +255,8 @@ berni-wash-car-manager/
 │   │   ├── clients.py       # Clients et véhicules
 │   │   ├── catalogue.py     # Catégories, prestations et tarifs
 │   │   ├── ordres.py        # Ordres de lavage
+│   │   ├── facturation.py   # Factures, paiements, avoirs, remboursements
+│   │   ├── caisse.py        # Sessions, mouvements, dépenses, rapports
 │   │   └── deps.py          # Dépendances et contrôle des accès
 │   │
 │   ├── core/
@@ -266,10 +266,15 @@ berni-wash-car-manager/
 │   │
 │   ├── models/
 │   │   ├── registre.py      # Modèles du registre central
-│   │   └── tenant_base.py   # Modèles métier des entreprises
+│   │   ├── tenant_base.py   # Modèles métier des entreprises (lots 1-4)
+│   │   └── finance.py       # Facturation et caisse (lot 5)
 │   │
 │   ├── schemas/             # Schémas et validation Pydantic
-│   ├── services/            # Provisionnement et activation
+│   │   ├── ordre.py         # Schémas des ordres (lot 4)
+│   │   ├── facturation.py   # Schémas financiers (lot 5)
+│   │   └── caisse.py        # Schémas de caisse (lot 5)
+│   │
+│   ├── services/            # Provisionnement, activation, règles financières
 │   ├── config.py            # Configuration serveur
 │   └── main.py              # Point d'entrée FastAPI
 │
@@ -296,7 +301,7 @@ Le projet avance par lots afin de valider progressivement les fondations avant d
 | 2 | Employés, authentification, rôles et audit | Implémenté |
 | 3 | Clients, véhicules, catalogue et tarifs | Implémenté |
 | 4 | Ordres, affectations, états et remise | Implémenté |
-| 5 | Facturation, caisse, finances et commissions | À développer |
+| 5 | Facturation, caisse, finances (commissions exclues) | Implémenté |
 | 6 | Notifications et rapports | À développer |
 | 7 | Abonnements, extensions et paiements avancés | À développer |
 | 8 | Mises à jour et langues | À développer |
@@ -304,7 +309,9 @@ Le projet avance par lots afin de valider progressivement les fondations avant d
 | 10 | Assistance, supervision et sauvegardes | À développer |
 | 11 | Recette finale et distributions Windows/Linux | À développer |
 
-Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres et des corrections de sécurité. Les documents de développement mentionnent une suite de 41 tests et un contrôle Ruff sans erreur à la fin du lot 4. Ces indications décrivent l'état consigné dans le projet ; elles ne constituent pas une nouvelle exécution des tests lors de la rédaction de ce README.
+Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres, la facturation, la caisse et la sécurité financière. La suite couvre 76 tests (lots 1 à 5) et le contrôle Ruff ne signale aucune erreur. Le lot 5 ajoute explicitement : factures avec prix et taxes figés, transitions contrôlées, immutabilité des factures validées, paiements complets/partiels et acomptes, reçus, avoirs, remboursements, sessions de caisse, dépenses justifiées, comptage et écarts, rapports groupés par devise, journalisation et idempotence des opérations financières.
+
+**Commissions (CDC V3 §7.4) :** la base de calcul n'est pas encore validée (HT/TTC, avant/après remise, prestation effectuée ou paiement encaissé). Conformément au cahier des charges, aucun calcul financier de commission n'a été codé dans le lot 5.
 
 ### Points fonctionnels volontairement non présentés comme terminés
 
@@ -466,9 +473,8 @@ La sécurité doit continuer à être renforcée et testée avant toute mise en 
 
 Les prochaines étapes visent à compléter le cycle de gestion d'un centre de lavage :
 
-1. **Facturation et paiements** : factures, encaissements, paiements partiels, remboursements et reçus.
-2. **Caisse et finances** : entrées, sorties, clôtures, rapprochements et rapports.
-3. **Commissions** : règles configurables et calculs traçables pour les laveurs.
+1. **Commissions** : règles configurables et calculs traçables pour les laveurs (après validation de la base de calcul).
+2. **Rapports avancés** : statistiques d'activité et rapprochements financiers détaillés.
 4. **Notifications** : informer les clients lorsque leur véhicule est prêt.
 5. **Application desktop** : interface PySide6 pour les utilisateurs du centre.
 6. **Mode hors ligne** : stockage SQLite local et synchronisation contrôlée.
@@ -478,12 +484,13 @@ Les prochaines étapes visent à compléter le cycle de gestion d'un centre de l
 
 ## 📚 Documentation du projet
 
-Les documents de référence sont disponibles dans [`docs/`](docs/) :
+Les documents de référence sont disponibles dans ce dossier [`docs/`](.) :
 
-- [Cahier des charges consolidé V3.0](docs/BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md)
-- [Audit de l'ancien projet](docs/AUDIT_DE_L_EXISTANT.md)
-- [README de continuité](docs/BERNI-WASH_MANAGER_README_CONTINUITE.md)
-- [Plan de corrections et développement](docs/PLAN_CORRECTIONS_ET_LOT3.md)
+- [Cahier des charges consolidé V3.0](BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md)
+- [Audit de l'ancien projet](AUDIT_DE_L_EXISTANT.md)
+- [README de continuité](BERNI-WASH_MANAGER_README_CONTINUITE.md)
+- [Plan de corrections et développement](PLAN_CORRECTIONS_ET_LOT3.md)
+- [Plan et preuve TDD du lot 5](PLAN_LOT5_FINANCES.md)
 
 Ces documents détaillent les décisions d'architecture, les règles métier, les fonctionnalités attendues et les étapes de développement.
 
