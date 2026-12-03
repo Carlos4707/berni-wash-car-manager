@@ -10,6 +10,7 @@ Le calcul des commissions est exclu (CDC V3 §7.4).
 
 import json
 import logging
+import uuid
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -46,7 +47,6 @@ from server.services.finance import (
     solde_theorique_session,
     verifier_idempotence,
 )
-from server.services.permissions_finance import assurer_permissions_finance
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,6 @@ Auth = tuple[Employe, Session, Tenant]
 
 
 def _exiger(tdb: Session, emp: Employe, code: str) -> None:
-    assurer_permissions_finance(tdb)
     exiger_permission(tdb, emp, code)
 
 
@@ -129,8 +128,8 @@ def ouvrir_caisse(payload: OuvertureCaisse, auth: Auth = Depends(get_current_emp
         montant=payload.fonds_initial,
         devise=payload.devise,
         libelle="Fonds initial d'ouverture",
-        cle_idempotence=f"{cle}-fonds",
-        empreinte_request=f"{empreinte}-fonds",
+        cle_idempotence=str(uuid.uuid4()),
+        empreinte_request=empreinte_payload({"fonds_initial": payload.fonds_initial}),
     ))
     journaliser(
         tdb, employe_id=emp.id, action="OUVERTURE_CAISSE",
@@ -163,7 +162,7 @@ def lire_session_active(auth: Auth = Depends(get_current_employe)):
 
 
 @router.get("/caisse/sessions/{session_id}", response_model=SessionCaisseResponse)
-def lire_session(session_id, auth: Auth = Depends(get_current_employe)):
+def lire_session(session_id: UUID, auth: Auth = Depends(get_current_employe)):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "caisse:read")
     session = tdb.get(SessionCaisse, session_id)
@@ -178,7 +177,7 @@ def lire_session(session_id, auth: Auth = Depends(get_current_employe)):
     status_code=status.HTTP_201_CREATED,
 )
 def creer_depense(
-    session_id, payload: DepenseCreate,
+    session_id: UUID, payload: DepenseCreate,
     auth: Auth = Depends(get_current_employe),
 ):
     emp, tdb, _ = auth
@@ -194,6 +193,11 @@ def creer_depense(
         raise HTTPException(status_code=404, detail="Session introuvable.")
     if session.statut != StatutSessionCaisse.OUVERTE:
         raise HTTPException(status_code=400, detail="La session est fermée.")
+    if session.employe_id != emp.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Cette session de caisse appartient à un autre employé.",
+        )
     if session.devise.upper() != payload.devise.upper():
         raise HTTPException(
             status_code=400,
@@ -224,8 +228,10 @@ def creer_depense(
         devise=payload.devise,
         libelle=f"Dépense : {payload.libelle}",
         depense_id=depense.id,
-        cle_idempotence=f"{cle}-mvt",
-        empreinte_request=f"{empreinte}-mvt",
+        cle_idempotence=str(uuid.uuid4()),
+        empreinte_request=empreinte_payload({
+            "depense_id": str(depense.id), "montant": payload.montant,
+        }),
     ))
     journaliser(
         tdb, employe_id=emp.id, action="DEPENSE_CAISSE",
@@ -264,7 +270,7 @@ def creer_mouvement(
         )
     mouvement = MouvementCaisse(
         session_id=session.id,
-        nature=payload.nature,
+        nature=NatureMouvement(payload.nature.value),
         montant=payload.montant,
         devise=payload.devise,
         libelle=payload.libelle,
@@ -287,7 +293,7 @@ def creer_mouvement(
     "/caisse/sessions/{session_id}/mouvements",
     response_model=list[MouvementResponse],
 )
-def lire_mouvements(session_id, auth: Auth = Depends(get_current_employe)):
+def lire_mouvements(session_id: UUID, auth: Auth = Depends(get_current_employe)):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "mouvements:read")
     return [
@@ -303,7 +309,7 @@ def lire_mouvements(session_id, auth: Auth = Depends(get_current_employe)):
     response_model=SessionCaisseResponse,
 )
 def fermer_caisse(
-    session_id, payload: FermetureCaisse,
+    session_id: UUID, payload: FermetureCaisse,
     auth: Auth = Depends(get_current_employe),
 ):
     emp, tdb, _ = auth
@@ -314,6 +320,11 @@ def fermer_caisse(
         raise HTTPException(status_code=404, detail="Session introuvable.")
     if session.statut != StatutSessionCaisse.OUVERTE:
         raise HTTPException(status_code=400, detail="La session est déjà fermée.")
+    if session.employe_id != emp.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Cette session de caisse appartient à un autre employé.",
+        )
     theorique = solde_theorique_session(tdb, session)
     ecart = round(payload.solde_reel - theorique, 2)
     if ecart != 0 and not payload.motif_ecart:

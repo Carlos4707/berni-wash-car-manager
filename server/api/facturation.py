@@ -12,6 +12,7 @@ Le calcul des commissions est exclu (CDC V3 §7.4).
 
 import json
 import logging
+import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -27,9 +28,13 @@ from server.models.finance import (
     Facture,
     HistoriqueFacture,
     LigneFacture,
+    MouvementCaisse,
+    NatureMouvement,
     Paiement,
     Recu,
     Remboursement,
+    SessionCaisse,
+    StatutSessionCaisse,
 )
 from server.models.registre import Tenant
 from server.models.tenant_base import Client, Employe
@@ -50,6 +55,7 @@ from server.schemas.facturation import (
 )
 from server.services.finance import (
     a_float,
+    calculer_ligne,
     calculer_totaux,
     charger_facture,
     empreinte_payload,
@@ -62,7 +68,6 @@ from server.services.finance import (
     recalculer_solde,
     verifier_idempotence,
 )
-from server.services.permissions_finance import assurer_permissions_finance
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +77,6 @@ Auth = tuple[Employe, Session, Tenant]
 
 
 def _exiger(tdb: Session, emp: Employe, code: str) -> None:
-    assurer_permissions_finance(tdb)
     exiger_permission(tdb, emp, code)
 
 
@@ -155,8 +159,7 @@ def creer_facture(payload: FactureCreate, auth: Auth = Depends(get_current_emplo
     tdb.add(facture)
     tdb.flush()
     for ligne in payload.lignes:
-        base = float(ligne.prix_unitaire) * ligne.quantite
-        taxe = round(base * float(ligne.taux_taxe) / 100, 2)
+        _base, _taxe, montant_ligne = calculer_ligne(ligne.model_dump())
         tdb.add(LigneFacture(
             facture_id=facture.id,
             ordre_ligne_id=ligne.ordre_ligne_id,
@@ -165,7 +168,7 @@ def creer_facture(payload: FactureCreate, auth: Auth = Depends(get_current_emplo
             prix_unitaire=ligne.prix_unitaire,
             quantite=ligne.quantite,
             taux_taxe=ligne.taux_taxe,
-            montant_ligne=round(base + taxe, 2),
+            montant_ligne=montant_ligne,
             devise=payload.devise,
         ))
     _journaliser_facture(tdb, facture, emp, None, "BROUILLON", payload.note)
@@ -188,7 +191,7 @@ def lire_factures(auth: Auth = Depends(get_current_employe)):
 
 
 @router.get("/factures/{facture_id}", response_model=FactureResponse)
-def lire_facture(facture_id, auth: Auth = Depends(get_current_employe)):
+def lire_facture(facture_id: uuid.UUID, auth: Auth = Depends(get_current_employe)):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "factures:read")
     facture = tdb.get(Facture, facture_id)
@@ -199,7 +202,7 @@ def lire_facture(facture_id, auth: Auth = Depends(get_current_employe)):
 
 @router.post("/factures/{facture_id}/valider", response_model=FactureResponse)
 def valider_facture(
-    facture_id, payload: ValidationFacture,
+    facture_id: uuid.UUID, payload: ValidationFacture,
     auth: Auth = Depends(get_current_employe),
 ):
     emp, tdb, _ = auth
@@ -225,7 +228,7 @@ def valider_facture(
 
 @router.post("/factures/{facture_id}/annuler", response_model=FactureResponse)
 def annuler_facture(
-    facture_id, payload: AnnulationFacture,
+    facture_id: uuid.UUID, payload: AnnulationFacture,
     auth: Auth = Depends(get_current_employe),
 ):
     emp, tdb, _ = auth
@@ -252,7 +255,9 @@ def annuler_facture(
     "/factures/{facture_id}/historique",
     response_model=list[HistoriqueFactureResponse],
 )
-def lire_historique_facture(facture_id, auth: Auth = Depends(get_current_employe)):
+def lire_historique_facture(
+    facture_id: uuid.UUID, auth: Auth = Depends(get_current_employe),
+):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "factures:read")
     entrees = tdb.query(HistoriqueFacture).filter(
@@ -262,7 +267,9 @@ def lire_historique_facture(facture_id, auth: Auth = Depends(get_current_employe
 
 
 @router.get("/factures/{facture_id}/solde", response_model=SoldeResponse)
-def lire_solde_facture(facture_id, auth: Auth = Depends(get_current_employe)):
+def lire_solde_facture(
+    facture_id: uuid.UUID, auth: Auth = Depends(get_current_employe),
+):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "factures:read")
     facture = tdb.get(Facture, facture_id)
@@ -299,12 +306,38 @@ def creer_paiement(payload: PaiementCreate, auth: Auth = Depends(get_current_emp
     if not facture:
         raise HTTPException(status_code=404, detail="Facture introuvable.")
     exiger_meme_devise(facture.devise, payload.devise)
+    if facture.solde_credit_client:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "La facture présente un solde créditeur : un remboursement "
+                "est requis avant tout nouveau paiement."
+            ),
+        )
     if facture.statut in (EtatFacture.BROUILLON, EtatFacture.ANNULEE):
         raise HTTPException(
             status_code=400,
             detail="La facture doit être validée avant tout paiement.",
         )
     exiger_montant_paiement(facture, payload.montant)
+
+    session = None
+    if payload.session_caisse_id is not None:
+        session = tdb.get(SessionCaisse, payload.session_caisse_id)
+        if session is None:
+            raise HTTPException(
+                status_code=404, detail="Session de caisse introuvable."
+            )
+        if session.statut != StatutSessionCaisse.OUVERTE:
+            raise HTTPException(
+                status_code=400, detail="La session de caisse est fermée."
+            )
+        if session.employe_id != emp.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Cette session de caisse appartient à un autre employé.",
+            )
+        exiger_meme_devise(session.devise, payload.devise)
 
     paiement = Paiement(
         numero_paiement=generer_numero(tdb, "PAY", Paiement, "numero_paiement"),
@@ -321,6 +354,19 @@ def creer_paiement(payload: PaiementCreate, auth: Auth = Depends(get_current_emp
     )
     tdb.add(paiement)
     tdb.flush()
+    if session is not None:
+        tdb.add(MouvementCaisse(
+            session_id=session.id,
+            nature=NatureMouvement.ENCAISSEMENT,
+            montant=payload.montant,
+            devise=payload.devise,
+            libelle=f"Encaissement facture {facture.numero_facture}",
+            paiement_id=paiement.id,
+            cle_idempotence=str(uuid.uuid4()),
+            empreinte_request=empreinte_payload({
+                "paiement_id": str(paiement.id), "montant": payload.montant,
+            }),
+        ))
     facture.montant_paye = round(a_float(facture.montant_paye) + payload.montant, 2)
     recalculer_solde(facture)
     _journaliser_facture(
@@ -354,7 +400,7 @@ def lire_paiements(auth: Auth = Depends(get_current_employe)):
 
 
 @router.get("/paiements/{paiement_id}/recu", response_model=RecuResponse)
-def lire_recu(paiement_id, auth: Auth = Depends(get_current_employe)):
+def lire_recu(paiement_id: uuid.UUID, auth: Auth = Depends(get_current_employe)):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "recus:read")
     recu = tdb.query(Recu).filter(Recu.paiement_id == paiement_id).first()
@@ -382,6 +428,15 @@ def creer_avoir(payload: AvoirCreate, auth: Auth = Depends(get_current_employe))
     facture = tdb.get(Facture, payload.facture_id)
     if not facture:
         raise HTTPException(status_code=404, detail="Facture introuvable.")
+    if facture.statut not in (
+        EtatFacture.VALIDEE,
+        EtatFacture.PARTIELLEMENT_PAYEE,
+        EtatFacture.PAYEE,
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Un avoir ne peut être créé que sur une facture validée.",
+        )
     exiger_meme_devise(facture.devise, payload.devise)
     avoir = Avoir(
         numero_avoir=generer_numero(tdb, "AVO", Avoir, "numero_avoir"),
@@ -455,6 +510,45 @@ def creer_remboursement(
         employe_id=emp.id,
     )
     tdb.add(remboursement)
+    tdb.flush()
+
+    # Le remboursement réduit effectivement l'encaissement de la facture.
+    facture = tdb.get(Facture, paiement.facture_id)
+    if facture is not None:
+        avant = facture.statut.value
+        facture.montant_paye = max(
+            0.0, round(a_float(facture.montant_paye) - payload.montant, 2),
+        )
+        deja_rembourse_total = float(tdb.query(
+            func.coalesce(func.sum(Remboursement.montant), 0),
+        ).filter(Remboursement.paiement_id == paiement.id).scalar() or 0)
+        if deja_rembourse_total >= float(paiement.montant):
+            paiement.annule = True
+            facture.statut = EtatFacture.REMBOURSEE
+            facture.solde = 0.0
+            facture.solde_credit_client = False
+        else:
+            recalculer_solde(facture)
+        _journaliser_facture(
+            tdb, facture, emp, avant, facture.statut.value, payload.motif,
+        )
+
+    # Mouvement de caisse négatif si une session est ouverte.
+    session = tdb.query(SessionCaisse).filter(
+        SessionCaisse.employe_id == emp.id,
+        SessionCaisse.statut == StatutSessionCaisse.OUVERTE,
+    ).first()
+    if session is not None and session.devise.upper() == payload.devise.upper():
+        tdb.add(MouvementCaisse(
+            session_id=session.id,
+            nature=NatureMouvement.REMBOURSEMENT,
+            montant=payload.montant,
+            devise=payload.devise,
+            libelle=f"Remboursement : {payload.motif}",
+            remboursement_id=remboursement.id,
+            cle_idempotence=str(uuid.uuid4()),
+        ))
+
     journaliser(
         tdb, employe_id=emp.id, action="REMBOURSEMENT",
         objet="remboursements", valeur_apres=remboursement.numero_remboursement,

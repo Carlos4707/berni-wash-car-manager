@@ -168,6 +168,28 @@ def test_avoir_diminue_solde(client, contexte):
     solde = client.get(f"/api/factures/{fid}/solde", headers=h).json()
     assert solde["montant_avoirs"] == 3000
     assert solde["solde"] == 3000
+    # Un avoir seul ne marque pas la facture REMBOURSEE
+    fac = client.get(f"/api/factures/{fid}", headers=h).json()
+    assert fac["statut"] == "PAYEE"
+
+
+def test_remboursement_met_a_jour_facture(client, contexte):
+    h, fid = contexte
+    p = client.post("/api/paiements", headers=h,
+                    json=_paiement(fid, 15000)).json()
+    client.post("/api/remboursements", headers=h, json={
+        "paiement_id": p["id"], "montant": 15000, "devise": "BIF",
+        "motif": "Annulation de la prestation",
+        "cle_idempotence": str(uuid.uuid4()),
+    })
+    fac = client.get(f"/api/factures/{fid}", headers=h).json()
+    assert fac["statut"] == "REMBOURSEE"
+    assert fac["montant_paye"] == 0
+
+
+def test_identifiant_malforme_refuse(client, contexte):
+    h, _fid = contexte
+    assert client.get("/api/factures/pas-un-uuid", headers=h).status_code == 422
 
 
 def test_remboursement_ne_depasse_pas_paiement(client, contexte):
@@ -186,6 +208,21 @@ def test_remboursement_ne_depasse_pas_paiement(client, contexte):
         "cle_idempotence": str(uuid.uuid4()),
     })
     assert r.status_code == 201, r.text
+
+
+def test_paiement_refuse_si_solde_credit_client(client, contexte):
+    h, fid = contexte
+    client.post("/api/paiements", headers=h, json=_paiement(fid, 15000))
+    client.post("/api/avoirs", headers=h, json={
+        "facture_id": fid, "montant": 3000, "devise": "BIF",
+        "motif": "Prestation non conforme",
+        "cle_idempotence": str(uuid.uuid4()),
+    })
+    fac = client.get(f"/api/factures/{fid}", headers=h).json()
+    assert fac["solde_credit_client"] is True
+    r = client.post("/api/paiements", headers=h,
+                    json=_paiement(fid, 1000))
+    assert r.status_code == 400
 
 
 def test_devise_differente_refusee(client, contexte):

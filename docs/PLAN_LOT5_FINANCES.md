@@ -44,7 +44,7 @@ champ ou calcul de commission n'a été créé.
 | GREEN paiements | `.venv/bin/python -m pytest tests/test_lot5_paiements.py -q` | 8 passed |
 | GREEN caisse | `.venv/bin/python -m pytest tests/test_lot5_caisse.py -q` | 10 passed |
 | GREEN sécurité | `.venv/bin/python -m pytest tests/test_lot5_securite.py -q` | 7 passed |
-| Suite complète | `.venv/bin/python -m pytest -q` | 76 passed |
+| Suite complète | `.venv/bin/python -m pytest -q` | 80 passed |
 | Lint | `.venv/bin/ruff check server tests scripts alembic` | All checks passed |
 | Migration idempotente | `.venv/bin/python scripts/migrer_tenants.py` (×2) | 0 tenant(s), aucune erreur |
 
@@ -90,4 +90,41 @@ Checkpoints Git sur `master` :
 - Les rapports financiers avancés (statistiques d'activité,
   rapprochements) et le calcul des commissions restent à développer.
 - Aucune collecte de couverture de code n'est configurée dans le
-  projet ; la preuve est la suite complète de 76 tests.
+  projet ; la preuve est la suite complète de 80 tests.
+
+## Correctifs issus des revues (code + sécurité)
+
+- Une seule fonction d'empreinte, hachée SHA-256 : `reference_externe`
+  n'est jamais persistée ; plus de fallback incohérent entre
+  `empreinte_de` et `empreinte_payload`.
+- Arrondi ligne par ligne : `Facture.total` = somme des
+  `LigneFacture.montant_ligne`.
+- Un avoir seul ne marque plus une facture `REMBOURSEE` ; seul un
+  remboursement effectif le fait, en décrémentant `montant_paye` et en
+  émettant un `MouvementCaisse(REMBOURSEMENT)`.
+- Paiement avec `session_caisse_id` validé (session ouverte, même
+  employé, même devise) et mouvement `ENCAISSEMENT` généré.
+- `FONDS_INITIAL` exclu des mouvements saisis manuellement.
+- Path params typés `UUID` (422 sur identifiant malformé au lieu de 500).
+- Session tenant fermée dans un `finally` via un générateur FastAPI.
+- Permissions seedées au provisioning et à la migration, plus pendant
+  les requêtes.
+- Un employé ne peut pas imputer de dépense ni fermer la caisse d'un
+  collègue.
+- Clés d'idempotence des mouvements internes générées par UUID (plus de
+  dérivation par concaténation).
+
+## Limites connues après revue
+
+- `generer_numero` n'est pas encore atomique sous concurrence
+  extrême : la contrainte d'unicité en base protège contre les
+  doublons (aucun numéro dupliqué possible), mais une collision
+  simultanée se traduit par un 500 au lieu d'un retry automatique.
+  Correction recommandée : séquence PostgreSQL par préfixe.
+- N+1 requêtes sur `GET /api/factures` (une requête de lignes par
+  facture). Correction recommandée : `selectinload`.
+- `_transaction` et `_devise_valide` restent dupliqués entre les
+  routers/schémas (MEDIUM, sans impact fonctionnel).
+- Les fixtures de nettoyage des tests ne suppriment pas les bases
+  `tenant_*` résiduelles ; un nettoyage manuel périodique reste
+  nécessaire dans l'environnement de développement.

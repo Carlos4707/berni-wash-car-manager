@@ -1,5 +1,6 @@
 """Schémas Pydantic — Lot 5 : caisse et finances (CDC V3 §7.6)."""
 
+import enum
 from datetime import datetime
 from uuid import UUID
 
@@ -73,8 +74,16 @@ class DepenseResponse(BaseModel):
     date_depense: datetime
 
 
+class MouvementInitialExclu(str, enum.Enum):
+    """Nature autorisées pour un mouvement saisi manuellement."""
+
+    ENCAISSEMENT = "ENCAISSEMENT"
+    DEPENSE = "DEPENSE"
+    REMBOURSEMENT = "REMBOURSEMENT"
+
+
 class MouvementCreate(BaseModel):
-    nature: NatureMouvement
+    nature: MouvementInitialExclu
     montant: float = Field(..., gt=0)
     devise: str = Field(default="BIF", min_length=3, max_length=8)
     libelle: str = Field(..., min_length=2, max_length=255)

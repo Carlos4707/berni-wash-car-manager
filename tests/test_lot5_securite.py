@@ -149,6 +149,32 @@ def test_laveur_sans_acces_financier(client):
     assert client.get("/api/caisse/sessions", headers=h).status_code == 403
 
 
+def test_caissier_ne_peut_pas_utiliser_caisse_dun_collegue(client):
+    cle, h_admin = _tenant(client, "sec7@test.com")
+    _creer_employe(client, h_admin, cle, "CAISS1", "Caissier")
+    _creer_employe(client, h_admin, cle, "CAISS2", "Caissier")
+    h1 = {"Authorization": f"Bearer {_token(client, cle, 'CAISS1')}"}
+    h2 = {"Authorization": f"Bearer {_token(client, cle, 'CAISS2')}"}
+    session = client.post("/api/caisse/sessions", headers=h1, json={
+        "fonds_initial": 10000, "devise": "BIF",
+        "cle_idempotence": str(uuid.uuid4()),
+    }).json()
+    r = client.post(f"/api/caisse/sessions/{session['id']}/depenses",
+                    headers=h2, json={
+                        "montant": 1000, "devise": "BIF",
+                        "categorie": "Fournitures", "libelle": "Achat",
+                        "justificatif_ref": "F-1",
+                        "cle_idempotence": str(uuid.uuid4()),
+                    })
+    assert r.status_code == 403
+    r = client.post(f"/api/caisse/sessions/{session['id']}/fermer",
+                    headers=h2, json={
+                        "solde_reel": 10000,
+                        "cle_idempotence": str(uuid.uuid4()),
+                    })
+    assert r.status_code == 403
+
+
 def test_isolation_deux_tenants(client):
     _, h_a = _tenant(client, "sec4a@test.com")
     _, h_b = _tenant(client, "sec4b@test.com")

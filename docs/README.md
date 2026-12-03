@@ -309,7 +309,7 @@ Le projet avance par lots afin de valider progressivement les fondations avant d
 | 10 | Assistance, supervision et sauvegardes | À développer |
 | 11 | Recette finale et distributions Windows/Linux | À développer |
 
-Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres, la facturation, la caisse et la sécurité financière. La suite couvre 76 tests (lots 1 à 5) et le contrôle Ruff ne signale aucune erreur. Le lot 5 ajoute explicitement : factures avec prix et taxes figés, transitions contrôlées, immutabilité des factures validées, paiements complets/partiels et acomptes, reçus, avoirs, remboursements, sessions de caisse, dépenses justifiées, comptage et écarts, rapports groupés par devise, journalisation et idempotence des opérations financières.
+Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres, la facturation, la caisse et la sécurité financière. La suite couvre 80 tests (lots 1 à 5) et le contrôle Ruff ne signale aucune erreur. Le lot 5 ajoute explicitement : factures avec prix et taxes figés, transitions contrôlées, immutabilité des factures validées, paiements complets/partiels et acomptes, reçus, avoirs, remboursements, sessions de caisse, dépenses justifiées, comptage et écarts, rapports groupés par devise, journalisation et idempotence des opérations financières.
 
 **Commissions (CDC V3 §7.4) :** la base de calcul n'est pas encore validée (HT/TTC, avant/après remise, prestation effectuée ou paiement encaissé). Conformément au cahier des charges, aucun calcul financier de commission n'a été codé dans le lot 5.
 

@@ -149,10 +149,10 @@ def test_transition_invalide_refusee(client, contexte):
     resp = client.post(f"/api/factures/{fac['id']}/valider", headers=h,
                        json={"cle_idempotence": str(uuid.uuid4())})
     assert resp.status_code == 200
-    # BROUILLON -> PAYEE est interdit
-    resp = client.post(f"/api/factures/{fac['id']}/annuler", headers=h,
-                       json={"motif": "Test", "cle_idempotence": str(uuid.uuid4())})
-    assert resp.status_code == 200  # VALIDEE -> ANNULEE est autorisé
+    # Aucun endpoint ne permet de passer directement à PAYEE
+    resp = client.put(f"/api/factures/{fac['id']}", headers=h,
+                      json={"statut": "PAYEE"})
+    assert resp.status_code in (400, 405)
 
 
 def test_annulation_sans_motif_refusee(client, contexte):

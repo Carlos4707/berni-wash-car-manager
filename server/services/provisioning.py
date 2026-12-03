@@ -93,6 +93,13 @@ def appliquer_schema_tenant(nom_base: str) -> None:
     from server.models.tenant_base import TenantBase
 
     TenantBase.metadata.create_all(bind=engine)
+
+    # Lot 5 : les rôles Caissier/Comptable et leurs permissions sont
+    # seedés une fois au provisioning, jamais pendant les requêtes.
+    from server.services.permissions_finance import assurer_permissions_finance
+    with Session(engine) as tdb:
+        assurer_permissions_finance(tdb)
+
     logger.info("Schéma initial appliqué sur %s.", nom_base)
 
 

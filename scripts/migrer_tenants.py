@@ -56,6 +56,12 @@ def migrer_un_tenant(nom_base: str) -> None:
             conn.execute(text(
                 f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {colonne} TEXT"
             ))
+    # Seed idempotent des permissions Caissier/Comptable (lot 5).
+    from sqlalchemy.orm import Session
+
+    from server.services.permissions_finance import assurer_permissions_finance
+    with Session(engine) as tdb:
+        assurer_permissions_finance(tdb)
     logger.info("Schéma tenant vérifié : %s", nom_base)
 
 

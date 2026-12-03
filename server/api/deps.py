@@ -29,12 +29,15 @@ def get_db() -> Generator[Session, None, None]:
 def get_current_employe(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     central_db: Session = Depends(get_central_db),
-) -> tuple[Employe, Session, Tenant]:
+) -> Generator[tuple[Employe, Session, Tenant], None, None]:
     """
     Dépendance d'authentification employé.
 
     Vérifie le JWT (et non la clé entreprise), résout le tenant via
-    ``tenant_id`` du token et retourne (employé, session tenant, tenant).
+    ``tenant_id`` du token et fournit (employé, session tenant, tenant).
+
+    Générateur FastAPI : la session tenant est fermée dans le ``finally``
+    après la réponse, ce qui évite d'épuiser le pool de connexions.
 
     Lève 401 si le token est absent, invalide, expiré, ou si l'employé
     n'existe plus / est inactif dans la base tenant.
@@ -72,18 +75,25 @@ def get_current_employe(
         )
 
     tenant_gen = get_tenant_session(tenant.nom_base)
-    tenant_db = next(tenant_gen)
-    employe = tenant_db.query(Employe).filter(
-        Employe.id == employe_id,
-        Employe.actif.is_(True),
-    ).first()
-    if employe is None:
+    try:
+        tenant_db = next(tenant_gen)
+    except Exception:
+        tenant_gen.close()
+        raise
+    try:
+        employe = tenant_db.query(Employe).filter(
+            Employe.id == employe_id,
+            Employe.actif.is_(True),
+        ).first()
+        if employe is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Employé inactif ou introuvable.",
+            )
+        yield employe, tenant_db, tenant
+    finally:
         tenant_db.close()
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Employé inactif ou introuvable.",
-        )
-    return employe, tenant_db, tenant
+        tenant_gen.close()
 
 
 def exiger_permission(db: Session, employe: Employe, code: str) -> None:
