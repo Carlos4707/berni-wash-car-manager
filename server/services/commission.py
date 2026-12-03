@@ -61,7 +61,7 @@ def extraire_base_ligne(ligne: LigneFacture) -> float:
 
 def resoudre_taux(
     regles: list[RegleCommission],
-    prestation_id: uuid.UUID,
+    prestation_id: uuid.UUID | None,
     employe_id: uuid.UUID,
 ) -> ResolutionTaux:
     """Hiérarchie : service+laveur > individuel > général."""
@@ -162,9 +162,22 @@ def calculer_commission(
     empreinte = empreinte_payload({
         "ordre_id": str(ordre_id), "employe_id": str(employe_id),
     })
-    existence = verifier_idempotence(tdb, Commission, cle, empreinte)
-    if existence is not None:
-        return [existence] if isinstance(existence, Commission) else list(existence)
+    # Chaque ligne porte une clé dérivée ``cle-<ligne_id>`` (unicité base).
+    # Un 2ᵉ appel avec la même clé doit renvoyer les commissions existantes.
+    deja = (
+        tdb.query(Commission)
+        .filter(Commission.cle_idempotence.like(f"{cle}-%"))
+        .order_by(Commission.date_calcul)
+        .all()
+    )
+    if deja:
+        for existante in deja:
+            if existante.empreinte_request != empreinte:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Clé d'idempotence utilisée pour une opération différente.",
+                )
+        return deja
 
     exiger_ordre_remis(tdb, ordre_id)
     facture = _facture_de_l_ordre(tdb, ordre_id)
@@ -191,9 +204,7 @@ def calculer_commission(
             Commission.employe_id == employe_id,
         ).first():
             continue
-        resolution = resoudre_taux(
-            regles, ligne.prestation_id or uuid.uuid4(), employe_id,
-        )
+        resolution = resoudre_taux(regles, ligne.prestation_id, employe_id)
         base = extraire_base_ligne(ligne)
         commission = Commission(
             numero_commission=generer_numero(
