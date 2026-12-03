@@ -118,7 +118,11 @@ def _facture_de_l_ordre(tdb: Session, ordre_id: uuid.UUID) -> Facture:
         tdb.query(Facture)
         .filter(
             Facture.ordre_id == ordre_id,
-            Facture.statut != EtatFacture.ANNULEE,
+            Facture.statut.in_([
+                EtatFacture.VALIDEE,
+                EtatFacture.PARTIELLEMENT_PAYEE,
+                EtatFacture.PAYEE,
+            ]),
         )
         .order_by(Facture.date_creation.desc())
         .first()
@@ -162,22 +166,16 @@ def calculer_commission(
     empreinte = empreinte_payload({
         "ordre_id": str(ordre_id), "employe_id": str(employe_id),
     })
-    # Chaque ligne porte une clé dérivée ``cle-<ligne_id>`` (unicité base).
-    # Un 2ᵉ appel avec la même clé doit renvoyer les commissions existantes.
-    deja = (
-        tdb.query(Commission)
-        .filter(Commission.cle_idempotence.like(f"{cle}-%"))
-        .order_by(Commission.date_calcul)
-        .all()
-    )
-    if deja:
-        for existante in deja:
-            if existante.empreinte_request != empreinte:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Clé d'idempotence utilisée pour une opération différente.",
-                )
-        return deja
+    # Idempotence standard : une même clé + même empreinte renvoie les
+    # commissions existantes ; clé + empreinte différente -> 409.
+    deja = verifier_idempotence(tdb, Commission, cle, empreinte)
+    if deja is not None:
+        return (
+            tdb.query(Commission)
+            .filter(Commission.cle_idempotence == cle)
+            .order_by(Commission.date_calcul)
+            .all()
+        )
 
     exiger_ordre_remis(tdb, ordre_id)
     facture = _facture_de_l_ordre(tdb, ordre_id)
@@ -197,7 +195,6 @@ def calculer_commission(
     )
     resultats: list[Commission] = []
     for ligne in lignes:
-        cle_ligne = f"{cle}-{ligne.id}"
         if tdb.query(Commission).filter(
             Commission.ordre_id == ordre_id,
             Commission.ligne_facture_id == ligne.id,
@@ -222,7 +219,7 @@ def calculer_commission(
             devise=facture.devise,
             etat=EtatCommission.CALCULEE,
             employe_calcul_id=employe_calcul_id,
-            cle_idempotence=cle_ligne,
+            cle_idempotence=cle,
             empreinte_request=empreinte,
         )
         tdb.add(commission)
@@ -241,11 +238,15 @@ def calculer_commission(
     return resultats
 
 
-def montant_effectif(commission: Commission) -> float:
-    """Dernier montant figuré (ajusté si besoin), jamais relu d'une règle."""
-    if commission.ajustements:
-        return a_float(commission.ajustements[-1].montant_apres)
-    return a_float(commission.montant)
+def montant_effectif(tdb: Session, commission: Commission) -> float:
+    """Dernier montant figuré (ajusté si besoin), ordre garanti en SQL."""
+    dernier = (
+        tdb.query(AjustementCommission)
+        .filter(AjustementCommission.commission_id == commission.id)
+        .order_by(AjustementCommission.date_creation.desc(), AjustementCommission.id.desc())
+        .first()
+    )
+    return a_float(dernier.montant_apres) if dernier else a_float(commission.montant)
 
 
 def ajuster_commission(
@@ -261,6 +262,7 @@ def ajuster_commission(
 ) -> AjustementCommission:
     """Crée un ajustement + historique ; ne mute jamais ``Commission.montant``."""
     verifier_motif(motif)
+    verifier_transition(commission, EtatCommission.AJUSTEE)
     cle = str(cle_idempotence)
     empreinte = empreinte_payload({
         "commission_id": str(commission.id),
@@ -271,7 +273,7 @@ def ajuster_commission(
     if existant is not None:
         return existant
 
-    avant = montant_effectif(commission)
+    avant = montant_effectif(tdb, commission)
     delta = round(float(montant_apres) - avant, 2)
     ajustement = AjustementCommission(
         numero_ajustement=generer_numero(
@@ -308,3 +310,51 @@ def ajuster_commission(
     transaction(tdb, "l'ajustement de commission")
     tdb.refresh(ajustement)
     return ajustement
+
+
+def ajuster_depuis_evenement(
+    tdb: Session,
+    *,
+    ordre_id: uuid.UUID,
+    type_ajustement: TypeAjustement,
+    motif: str,
+    employe_id: uuid.UUID,
+    origine_id: uuid.UUID | None = None,
+    montant_apres: float = 0.0,
+) -> list[AjustementCommission]:
+    """
+    Hook best-effort appelé depuis l'annulation d'ordre, l'avoir et le
+    remboursement (lots 4 et 5). Trace un ajustement par commission non
+    payée liée à l'ordre. Aucune mutation de facture, aucun retour d'erreur
+    si aucune commission n'existe.
+    """
+    commissions = (
+        tdb.query(Commission)
+        .filter(
+            Commission.ordre_id == ordre_id,
+            Commission.etat.notin_([
+                EtatCommission.PAYEE, EtatCommission.ANNULEE,
+            ]),
+        )
+        .all()
+    )
+    resultats: list[AjustementCommission] = []
+    for commission in commissions:
+        cle = uuid.uuid4()
+        try:
+            resultats.append(ajuster_commission(
+                tdb, commission,
+                type_ajustement=type_ajustement,
+                motif=motif,
+                montant_apres=montant_apres,
+                origine_id=origine_id,
+                employe_id=employe_id,
+                cle_idempotence=cle,
+            ))
+        except HTTPException:
+            logger.warning(
+                "Ajustement automatique ignoré pour la commission %s",
+                commission.numero_commission,
+            )
+            tdb.rollback()
+    return resultats

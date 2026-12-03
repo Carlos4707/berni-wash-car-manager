@@ -156,7 +156,7 @@ def exiger_ordre_remis(tdb: Session, ordre_id: Any) -> Ordre:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
                 "Un lavage réalisé n'est pas une recette encaissée : "
-                "l'ordre doit être REMIS pour être facturé."
+                "l'ordre doit être REMIS."
             ),
         )
     return ordre

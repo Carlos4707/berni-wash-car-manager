@@ -457,6 +457,16 @@ def creer_avoir(payload: AvoirCreate, auth: Auth = Depends(get_current_employe))
     )
     _transaction(tdb, "la création d'avoir")
     tdb.refresh(avoir)
+    # Lot 6 : trace l'ajustement de commission lié (best-effort).
+    if facture.ordre_id is not None:
+        from server.models.commission import TypeAjustement
+        from server.services.commission import ajuster_depuis_evenement
+        ajuster_depuis_evenement(
+            tdb, ordre_id=facture.ordre_id,
+            type_ajustement=TypeAjustement.AVOIR,
+            motif=f"Avoir {avoir.numero_avoir} : {avoir.motif}",
+            origine_id=avoir.id, employe_id=emp.id,
+        )
     return AvoirResponse.model_validate(avoir)
 
 
@@ -564,6 +574,16 @@ def creer_remboursement(
     )
     _transaction(tdb, "le remboursement")
     tdb.refresh(remboursement)
+    # Lot 6 : trace l'ajustement de commission lié (best-effort).
+    if facture is not None and facture.ordre_id is not None:
+        from server.models.commission import TypeAjustement
+        from server.services.commission import ajuster_depuis_evenement
+        ajuster_depuis_evenement(
+            tdb, ordre_id=facture.ordre_id,
+            type_ajustement=TypeAjustement.REMBOURSEMENT,
+            motif=f"Remboursement {remboursement.numero_remboursement} : {payload.motif}",
+            origine_id=remboursement.id, employe_id=emp.id,
+        )
     return RemboursementResponse.model_validate(remboursement)
 
 

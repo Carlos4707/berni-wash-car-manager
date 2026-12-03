@@ -175,6 +175,16 @@ def changer_etat(
     _journaliser(tdb, ordre.id, payload.etat, emp.id, payload.motif)
     tdb.commit()
     tdb.refresh(ordre)
+    # Lot 6 : trace l'ajustement de commission lié (best-effort).
+    if payload.etat == EtatOrdre.ANNULE:
+        from server.models.commission import TypeAjustement
+        from server.services.commission import ajuster_depuis_evenement
+        ajuster_depuis_evenement(
+            tdb, ordre_id=ordre.id,
+            type_ajustement=TypeAjustement.ANNULATION_ORDRE,
+            motif=f"Annulation d'ordre : {payload.motif}",
+            origine_id=ordre.id, employe_id=emp.id,
+        )
     return _charger_reponse(tdb, ordre)
 
 

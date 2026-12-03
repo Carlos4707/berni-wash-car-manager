@@ -276,11 +276,19 @@ Hook `ajuster_depuis_evenement(tdb, ...)` appelé depuis `creer_avoir`, `creer_r
 
 | Étape | Commande | Résultat |
 |---|---|---|
-| Baseline avant lot 6 | `.venv/bin/python -m pytest -q` | _à exécuter_ |
-| RED reproducer | _à exécuter_ | _à remplir_ |
-| GREEN tranche 1 | _à exécuter_ | _à remplir_ |
+| Baseline avant lot 6 | `.venv/bin/python -m pytest -q` | **84 passed** (2026-12-03) |
+| Lint baseline | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** |
+| RED reproducer | `.venv/bin/python -m pytest tests/test_lot6_calcul.py::test_calcul_ordre_non_remis_refuse -q` | **1 failed — `404 {"detail":"Not Found"}`** sur `POST /api/commissions/calculer` |
+| GREEN reproducer | même commande après implémentation | **1 passed** — la route refuse un ordre non `REMIS` (400) |
+| Suite complète (après tranche 1) | `.venv/bin/python -m pytest -q` | **85 passed** (84 + 1 nouveau ; garantie lot 5 « aucune table » remplacée par « tables présentes + aucun DELETE ») |
+| Lint (après tranche 1) | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** |
+| Migration idempotente | `.venv/bin/python scripts/migrer_tenants.py` ×2 | **0 tenant(s), aucune erreur** (2 exécutions) |
 | GREEN tranche 2 | _à exécuter_ | _à remplir_ |
 | GREEN tranche 3 | _à exécuter_ | _à remplir_ |
-| Suite complète | `.venv/bin/python -m pytest -q` | _à remplir_ |
-| Lint | `.venv/bin/ruff check server tests scripts alembic` | _à remplir_ |
-| Migration ×2 | `.venv/bin/python scripts/migrer_tenants.py` | _à remplir_ |
+
+Checkpoints Git sur `master` (lot 6) :
+- `981e95a docs(lot6): plan commissions et decisions editeur`
+- `76c7b0e test(lot6): reproducer calcul commission (RED - route 404)`
+- `9a49d2c feat(lot6): modeles, regles, calcul de commission figees et cycle de vie (GREEN reproducer)`
+- `28ad71f test(lot6): remplace garantie lot5 par presence tables commission et absence DELETE`
+- `bd10491 fix(lot6): idempotence calcul par cle derivee et resolution taux sans prestation`

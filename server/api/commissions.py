@@ -3,7 +3,7 @@ API — Lot 6 : commissions des laveurs (CDC V3 §7.4).
 
 Décisions gelées : base = LigneFacture.montant_ligne (TTC après remise),
 commission pleine par laveur affecté, calcul par endpoint explicite.
-Aucune modification directe d'une commission calculée : ajustements仅.
+Aucune modification directe d'une commission calculée : ajustements uniquement.
 """
 
 import json
@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from server.api.deps import exiger_permission, get_current_employe
 from server.models.commission import (
+    AjustementCommission,
     Commission,
     EtatCommission,
     HistoriqueCommission,
@@ -25,7 +26,7 @@ from server.models.commission import (
     RegleCommission,
 )
 from server.models.registre import Tenant
-from server.models.tenant_base import Employe
+from server.models.tenant_base import Employe, JournalAudit
 from server.schemas.commission import (
     ActionCommission,
     AjustementCommissionCreate,
@@ -43,6 +44,7 @@ from server.services.commission import (
     _historiser,
     ajuster_commission,
     calculer_commission,
+    montant_effectif,
     verifier_motif,
     verifier_transition,
 )
@@ -229,7 +231,17 @@ def _transition(
     nouvel_etat: EtatCommission, motif: str | None,
     cle: uuid.UUID, action: str,
 ) -> Commission:
+    # Idempotence : un double-clic avec la même clé ne doit pas créer
+    # une seconde entrée d'historique ni écraser les dates de transition.
+    deja = tdb.query(JournalAudit).filter(
+        JournalAudit.correlation_id == str(cle),
+        JournalAudit.action == action,
+    ).first()
+    if deja is not None:
+        return commission
     verifier_transition(commission, nouvel_etat)
+    if nouvel_etat == EtatCommission.ANNULEE:
+        verifier_motif(motif)
     avant = commission.etat.value
     commission.etat = nouvel_etat
     if nouvel_etat == EtatCommission.A_APPROUVER:
@@ -241,7 +253,6 @@ def _transition(
         commission.date_paiement = datetime.now(UTC)
         commission.employe_paiement_id = emp.id
     elif nouvel_etat == EtatCommission.ANNULEE:
-        verifier_motif(motif)
         commission.motif = motif
     _historiser(tdb, commission, avant, nouvel_etat.value, emp.id, motif)
     journaliser(
@@ -313,11 +324,11 @@ def payer(
         )
 
     exiger_meme_devise(c.devise, payload.devise)
-    montant_attendu = a_float(c.ajustements[-1].montant_apres) if c.ajustements else a_float(c.montant)
+    montant_attendu = montant_effectif(tdb, c)
     deja = float(tdb.query(
         func.coalesce(func.sum(PaiementCommission.montant), 0),
     ).filter(PaiementCommission.commission_id == c.id).scalar() or 0)
-    if round(deja + payload.montant, 2) > montant_attendu:
+    if deja > montant_attendu or round(deja + payload.montant, 2) > montant_attendu:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Le paiement dépasse le montant de la commission.",
@@ -377,14 +388,35 @@ def ajuster(
 def rapport_commissions(auth: Auth = Depends(get_current_employe)):
     emp, tdb, _ = auth
     _exiger(tdb, emp, "finances:read")
-    lignes = tdb.query(
-        Commission.devise,
-        Commission.employe_id,
-        Commission.etat,
-        func.sum(Commission.montant),
-    ).group_by(
-        Commission.devise, Commission.employe_id, Commission.etat,
-    ).all()
+    # Dernier montant figuré par commission (ajusté si besoin) — jamais le
+    # montant initial figé, sinon le rapport sur-déclare la dette.
+    dernier_ajust = (
+        tdb.query(
+            AjustementCommission.commission_id.label("cid"),
+            func.max(AjustementCommission.date_creation).label("dt"),
+        )
+        .group_by(AjustementCommission.commission_id)
+        .subquery()
+    )
+    effectif = func.coalesce(AjustementCommission.montant_apres, Commission.montant)
+    lignes = (
+        tdb.query(
+            Commission.devise,
+            Commission.employe_id,
+            Commission.etat,
+            func.sum(effectif),
+        )
+        .outerjoin(
+            dernier_ajust, dernier_ajust.c.cid == Commission.id
+        )
+        .outerjoin(
+            AjustementCommission,
+            (AjustementCommission.commission_id == Commission.id)
+            & (AjustementCommission.date_creation == dernier_ajust.c.dt),
+        )
+        .group_by(Commission.devise, Commission.employe_id, Commission.etat)
+        .all()
+    )
     return [
         {
             "devise": devise,

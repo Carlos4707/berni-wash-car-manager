@@ -200,9 +200,11 @@ class Commission(TenantBase):
     )
     date_approbation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     date_paiement: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    cle_idempotence: Mapped[str] = mapped_column(
-        String(64), nullable=False, unique=True,
-    )
+    # Une même clé de calcul peut couvrir plusieurs lignes : pas d'unicité
+    # sur la colonne, l'unicité métier est portée par
+    # uq_commission_ligne_laveur. L'idempotence est vérifiée via
+    # (cle_idempotence, empreinte_request) comme dans le lot 5.
+    cle_idempotence: Mapped[str] = mapped_column(String(64), nullable=False)
     empreinte_request: Mapped[str | None] = mapped_column(Text)
 
     historique: Mapped[list["HistoriqueCommission"]] = relationship(

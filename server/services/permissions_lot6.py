@@ -18,7 +18,6 @@ PERMISSIONS_LOT6: frozenset[str] = frozenset({
 ROLES_PERMISSIONS_LOT6: dict[str, frozenset[str]] = {
     "Comptable": PERMISSIONS_LOT6,
     "Caissier": frozenset({"commissions:read"}),
-    "Superviseur": frozenset({"commissions:read"}),
 }
 
 

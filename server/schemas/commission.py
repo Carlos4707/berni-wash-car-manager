@@ -2,8 +2,9 @@
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from server.models.commission import (
     EtatCommission,
@@ -49,26 +50,6 @@ class CommissionCalculCreate(BaseModel):
     ordre_id: uuid.UUID
     employe_id: uuid.UUID
     cle_idempotence: uuid.UUID
-
-
-class LigneCommissionResponse(_Modele):
-    id: uuid.UUID
-    numero_commission: str
-    ordre_id: uuid.UUID
-    facture_id: uuid.UUID | None = None
-    ligne_facture_id: uuid.UUID | None = None
-    employe_id: uuid.UUID
-    regle_id: uuid.UUID | None = None
-    portee_regle: PorteeRegle | None = None
-    taux_applique: float
-    base_calcul: float
-    montant: float
-    devise: str
-    etat: EtatCommission
-    motif: str | None = None
-    date_calcul: datetime
-    date_approbation: datetime | None = None
-    date_paiement: datetime | None = None
 
 
 class CommissionResponse(_Modele):
@@ -137,9 +118,12 @@ class AjustementCommissionResponse(_Modele):
     date_creation: datetime
 
 
+DeviseISO = Annotated[str, AfterValidator(_devise_valide)]
+
+
 class PaiementCommissionCreate(BaseModel):
     montant: float = Field(gt=0)
-    devise: str
+    devise: DeviseISO
     moyen: MoyenPaiement
     cle_idempotence: uuid.UUID
 
