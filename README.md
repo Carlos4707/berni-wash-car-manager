@@ -8,8 +8,8 @@
 
 > ## 🚧 PROJET EN COURS DE DÉVELOPPEMENT
 >
-> **Ce logiciel n'est pas encore terminé.** Le backend (API FastAPI) et les lots 1 à 5
-> sont implémentés et testés, mais l'application graphique, les commissions, les
+> **Ce logiciel n'est pas encore terminé.** Le backend (API FastAPI) et les lots 1 à 6
+> sont implémentés et testés, mais l'application graphique, les rapports avancés, les
 > notifications, le mode hors ligne et l'internationalisation ne sont pas encore livrés.
 > **Ne l'utilisez pas en production.** Voir [l'état du développement](#-état-du-développement).
 
@@ -41,7 +41,7 @@ Le projet est conçu comme une plateforme **SaaS multi-entreprises et multiposte
 
 L'objectif est de faire évoluer la gestion quotidienne d'un centre de lavage vers un système centralisé, traçable, sécurisé et configurable.
 
-> **État du projet :** 🚧 **en cours de développement — non prêt pour la production.** Le dépôt contient une API FastAPI, les briques métier des lots 1 à 5 (registre, employés, clients, catalogue, ordres de lavage, facturation et caisse). L'application graphique desktop, les notifications, le calcul des commissions et la synchronisation hors ligne font partie des étapes à venir. Voir [l'état réel des fonctionnalités](#-état-du-développement).
+> **État du projet :** 🚧 **en cours de développement — non prêt pour la production.** Le dépôt contient une API FastAPI, les briques métier des lots 1 à 6 (registre, employés, clients, catalogue, ordres de lavage, facturation, caisse et commissions des laveurs). L'application graphique desktop, les rapports avancés, les notifications et la synchronisation hors ligne font partie des étapes à venir. Voir [l'état réel des fonctionnalités](#-état-du-développement).
 
 ## 🎯 Pourquoi ce projet ?
 
@@ -165,8 +165,8 @@ Les transitions sont contrôlées par le backend. Un ordre ne peut pas passer di
 
 Les éléments suivants appartiennent à la vision fonctionnelle du produit, mais ne doivent pas être considérés comme déjà livrés :
 
-- Rapports financiers et statistiques d'activité avancés.
-- Calcul et suivi des commissions des laveurs (base de calcul à valider, CDC V3 §7.4).
+- Rapports financiers et statistiques d'activité avancés (le rapport minimal des commissions est livré).
+- Partage/pro-rata des commissions entre plusieurs laveurs (décision produit à prendre avant le lot 7).
 - Notifications au client lorsque son véhicule est prêt.
 - Application desktop avec interface PySide6.
 - Base SQLite locale sur chaque poste.
@@ -265,6 +265,7 @@ berni-wash-car-manager/
 │   │   ├── ordres.py        # Ordres de lavage
 │   │   ├── facturation.py   # Factures, paiements, avoirs, remboursements
 │   │   ├── caisse.py        # Sessions, mouvements, dépenses, rapports
+│   │   ├── commissions.py   # Règles, calcul et cycle de vie (lot 6)
 │   │   └── deps.py          # Dépendances et contrôle des accès
 │   │
 │   ├── core/
@@ -275,12 +276,14 @@ berni-wash-car-manager/
 │   ├── models/
 │   │   ├── registre.py      # Modèles du registre central
 │   │   ├── tenant_base.py   # Modèles métier des entreprises (lots 1-4)
-│   │   └── finance.py       # Facturation et caisse (lot 5)
+│   │   ├── finance.py       # Facturation et caisse (lot 5)
+│   │   └── commission.py    # Règles et commissions figées (lot 6)
 │   │
 │   ├── schemas/             # Schémas et validation Pydantic
 │   │   ├── ordre.py         # Schémas des ordres (lot 4)
 │   │   ├── facturation.py   # Schémas financiers (lot 5)
-│   │   └── caisse.py        # Schémas de caisse (lot 5)
+│   │   ├── caisse.py        # Schémas de caisse (lot 5)
+│   │   └── commission.py    # Schémas des commissions (lot 6)
 │   │
 │   ├── services/            # Provisionnement, activation, règles financières
 │   ├── config.py            # Configuration serveur
@@ -310,20 +313,20 @@ Le projet avance par lots afin de valider progressivement les fondations avant d
 | 3 | Clients, véhicules, catalogue et tarifs | Implémenté |
 | 4 | Ordres, affectations, états et remise | Implémenté |
 | 5 | Facturation, caisse, finances (commissions exclues) | Implémenté |
-| 6 | Notifications et rapports | À développer |
+| 6 | Commissions des laveurs et rapport minimal | Implémenté |
 | 7 | Abonnements, extensions et paiements avancés | À développer |
 | 8 | Mises à jour et langues | À développer |
 | 9 | SQLite locale et synchronisation | À développer |
 | 10 | Assistance, supervision et sauvegardes | À développer |
 | 11 | Recette finale et distributions Windows/Linux | À développer |
 
-Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres, la facturation, la caisse et la sécurité financière. La suite couvre 80 tests (lots 1 à 5) et le contrôle Ruff ne signale aucune erreur. Le lot 5 ajoute explicitement : factures avec prix et taxes figés, transitions contrôlées, immutabilité des factures validées, paiements complets/partiels et acomptes, reçus, avoirs, remboursements, sessions de caisse, dépenses justifiées, comptage et écarts, rapports groupés par devise, journalisation et idempotence des opérations financières.
+Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres, la facturation, la caisse, les commissions et la sécurité financière. La suite couvre **120 tests (lots 1 à 6)** et le contrôle Ruff ne signale aucune erreur (dernière vérification : 2026-12-04). Le lot 5 ajoute explicitement : factures avec prix et taxes figés, transitions contrôlées, immutabilité des factures validées, paiements complets/partiels et acomptes, reçus, avoirs, remboursements, sessions de caisse, dépenses justifiées, comptage et écarts, rapports groupés par devise, journalisation et idempotence des opérations financières. Le lot 6 ajoute : règles de taux hiérarchiques, calcul figé et idempotent, cycle de vie complet, ajustements tracés, contrôle de devise et rapport minimal par laveur.
 
-**Commissions (CDC V3 §7.4) :** la base de calcul est désormais **validée par l'éditeur : TTC, après remise, sur prestation effectuée** (voir [décision](docs/DECISION_COMMISSION.md)). Le calcul financier reste à implémenter au lot 6 ; aucun calcul de commission n'a été codé dans le lot 5.
+**Commissions (CDC V3 §7.4) :** la base de calcul est **validée par l'éditeur : TTC, après remise, sur prestation effectuée** (voir [décision](docs/DECISION_COMMISSION.md)). Le lot 6 implémente : règles de taux (hiérarchie service+laveur > individuel > général), calcul figé ligne par ligne, cycle `CALCULEE → A_APPROUVER → APPROUVEE → PAYEE`, annulation/ajustement avec motif, idempotence, journalisation, contrôle de devise, et rapport minimal par laveur et par devise. Le partage entre laveurs et le paiement effectif (AvadaPay) relèvent du lot 7.
 
 ### Points fonctionnels volontairement non présentés comme terminés
 
-- Le calcul des commissions des laveurs reste à implémenter (base validée : TTC / après remise / prestation effectuée).
+- Les commissions des laveurs sont calculées et suivies, mais le partage entre plusieurs laveurs affectés à un même ordre reste à arbitrer (lot 7).
 - La facturation de base est livrée, mais la gestion financière complète (rapports avancés, conversion de devises) ne l'est pas encore.
 - Les notifications client ne sont pas encore livrées.
 - Le client graphique PySide6 et la synchronisation SQLite ne sont pas encore livrés.
@@ -481,9 +484,9 @@ La sécurité doit continuer à être renforcée et testée avant toute mise en 
 
 Les prochaines étapes visent à compléter le cycle de gestion d'un centre de lavage :
 
-1. **Commissions** : règles configurables et calculs traçables pour les laveurs — base validée : TTC / après remise / prestation effectuée (voir [décision](docs/DECISION_COMMISSION.md)).
+1. **Lot 7 — Abonnements et paiements avancés** : partage des commissions entre laveurs et intégration de prestataires (AvadaPay recommandé).
 2. **Rapports avancés** : statistiques d'activité et rapprochements financiers détaillés.
-4. **Notifications** : informer les clients lorsque leur véhicule est prêt.
+3. **Notifications** : informer les clients lorsque leur véhicule est prêt.
 5. **Application desktop** : interface PySide6 pour les utilisateurs du centre.
 6. **Mode hors ligne** : stockage SQLite local et synchronisation contrôlée.
 7. **Internationalisation** : français, anglais, kiswahili et kirundi.
@@ -501,6 +504,7 @@ Les documents de référence sont disponibles dans ce dossier [`docs/`](docs/) :
 - [README de continuité](BERNI-WASH_MANAGER_README_CONTINUITE.md)
 - [Plan de corrections et développement](PLAN_CORRECTIONS_ET_LOT3.md)
 - [Plan et preuve TDD du lot 5](docs/PLAN_LOT5_FINANCES.md)
+- [Plan et preuve TDD du lot 6](docs/PLAN_LOT6_COMMISSIONS.md)
 - [Décision — base de calcul des commissions](docs/DECISION_COMMISSION.md)
 
 Ces documents détaillent les décisions d'architecture, les règles métier, les fonctionnalités attendues et les étapes de développement.

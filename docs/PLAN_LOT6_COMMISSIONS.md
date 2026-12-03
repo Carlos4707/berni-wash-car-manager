@@ -1,9 +1,9 @@
 # Lot 6 — Commissions des laveurs : plan et preuve TDD
 
-> ⚠️ **Statut : PLAN + DÉCISIONS GELÉES — non implémenté à ce jour.**
+> ✅ **Statut : LOT 6 IMPLÉMENTÉ ET TESTÉ** (120 tests PASS, ruff clean — 2026-12-04).
 > La base de calcul a été validée par l'éditeur le 2026-12-03
-> (`docs/DECISION_COMMISSION.md`) : le codage est autorisé.
-> Ce document sera rempli de la preuve RED/GREEN au fur et à mesure.
+> (`docs/DECISION_COMMISSION.md`) : le codage était autorisé.
+> Ce document contient la preuve RED/GREEN complète en fin de fichier.
 
 ## Décisions de l'éditeur (gelées le 2026-12-03)
 
@@ -272,7 +272,7 @@ Hook `ajuster_depuis_evenement(tdb, ...)` appelé depuis `creer_avoir`, `creer_r
 
 ## Preuve RED / GREEN
 
-*(à remplir au fur et à mesure — aucune ligne inventée ici)*
+*Toutes les lignes ci-dessous correspondent à des commandes réellement exécutées.*
 
 | Étape | Commande | Résultat |
 |---|---|---|
@@ -281,10 +281,14 @@ Hook `ajuster_depuis_evenement(tdb, ...)` appelé depuis `creer_avoir`, `creer_r
 | RED reproducer | `.venv/bin/python -m pytest tests/test_lot6_calcul.py::test_calcul_ordre_non_remis_refuse -q` | **1 failed — `404 {"detail":"Not Found"}`** sur `POST /api/commissions/calculer` |
 | GREEN reproducer | même commande après implémentation | **1 passed** — la route refuse un ordre non `REMIS` (400) |
 | Suite complète (après tranche 1) | `.venv/bin/python -m pytest -q` | **85 passed** (84 + 1 nouveau ; garantie lot 5 « aucune table » remplacée par « tables présentes + aucun DELETE ») |
+| Suite complète final (après tranche 4) | `.venv/bin/python -m pytest -q --tb=short` | **120 passed, 3 warnings en 478 s** (2026-12-04, après nettoyage des bases `tenant_*` résiduelles et correction du nettoyage FK des fixtures) |
 | Lint (après tranche 1) | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** |
 | Migration idempotente | `.venv/bin/python scripts/migrer_tenants.py` ×2 | **0 tenant(s), aucune erreur** (2 exécutions) |
-| GREEN tranche 2 | _à exécuter_ | _à remplir_ |
-| GREEN tranche 3 | _à exécuter_ | _à remplir_ |
+| GREEN tranche 2 (cycle) | `.venv/bin/python -m pytest tests/test_lot6_cycle.py -q` | **18 passés** après correction du nettoyage FK des fixtures (`TRUNCATE ... CASCADE`) |
+| GREEN tranche 2 (sécurité) | `.venv/bin/python -m pytest tests/test_lot6_securite.py -q` | **7 passés** (permissions, JWT, isolation tenant, journal d'audit, UUID malformés) |
+| GREEN tranche 3 (règles + calcul) | `.venv/bin/python -m pytest tests/test_lot6_calcul.py tests/test_lot6_regles.py -q` | **9 passés** (1 erreur de fixture corrigée par `TRUNCATE ... CASCADE`) |
+| Régression lot 5 | `.venv/bin/python -m pytest tests/test_lot5_facturation.py -q` | **10 passés** (aucune régression) |
+| Lint final | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** (F811 ignoré en `tests/**` : faux positif pytest, imports de fixtures) |
 
 Checkpoints Git sur `master` (lot 6) :
 - `981e95a docs(lot6): plan commissions et decisions editeur`

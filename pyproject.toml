@@ -9,3 +9,9 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.ruff.lint]
 # B008 : Depends() dans les defaults est le pattern officiel FastAPI.
 ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Les fixtures pytest importées (client, contexte, _nettoyer) sont
+# volontairement réutilisées comme paramètres de test : F811 est un
+# faux positif dans ce pattern.
+"tests/**" = ["F811"]

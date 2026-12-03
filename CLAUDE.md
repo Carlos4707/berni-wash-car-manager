@@ -8,8 +8,8 @@
 - **Produit :** Berni-Wash Car Manager — plateforme SaaS de gestion de centres de lavage automobile.
 - **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
 - **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
-- **Dernier checkpoint validé :** lot 5 finalisé + corrections avant lot 6.
-  - **84 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-03).
+- **Dernier checkpoint validé :** lot 6 finalisé (commissions + rapport minimal).
+  - **120 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-04).
   - Branche de travail : `master`.
 
 ### Avancement par lots
@@ -22,8 +22,8 @@
 | 3 | Clients, véhicules, catalogue, tarifs | Implémenté |
 | 4 | Ordres, affectations, états, remise | Implémenté |
 | 5 | Facturation, caisse, finances | Implémenté (commissions exclues) |
-| 6 | **Commissions + rapports** | **À faire (prochain)** |
-| 7 | Abonnements, extensions, paiements avancés (AvadaPay…) | À faire |
+| 6 | Commissions + rapport minimal | **Implémenté (120 tests)** |
+| 7 | Abonnements, extensions, paiements avancés (AvadaPay…) | **À faire (prochain)** |
 | 8 | Internationalisation (devises configurables, 4 langues) | À faire |
 | 9 | SQLite locale et synchronisation | À faire |
 | 10 | Assistance, supervision, sauvegardes | À faire |
@@ -76,7 +76,8 @@
 - Un avoir seul ne marque **pas** une facture `REMBOURSEE` ; seul un remboursement effectif le fait.
 - Un remboursement total ne doit **pas** effacer un solde créditeur créé par un avoir (corrigé avant lot 6 — test de régression dans `tests/test_corrections_avant_lot6.py`).
 - `generer_numero` : la contrainte d'unicité en base est l'arbitre final ; sous concurrence extrême un collision donne encore un 500 (séquence PostgreSQL recommandée).
-- Les fixtures de tests nettoient les tables mais **pas** les bases `tenant_*` résiduelles : nettoyage manuel périodique en dev.
+- Les fixtures de tests nettoient les tables mais **pas** les bases `tenant_*` résiduelles : nettoyage manuel périodique en dev (le 2026-12-04 : ~1000 bases supprimées ; `DROP DATABASE ... WITH (FORCE)` par lot).
+- Le nettoyage des tables `tenant_*` doit utiliser `TRUNCATE ... CASCADE` : un `DELETE` ordonné casse sur les FK `factures → ordres` (corrigé dans `tests/lot6_fixtures.py`).
 - Ne pas exécuter les tests sur une base contenant des données réelles.
 
 ## 6. Arborescence utile
@@ -88,11 +89,13 @@ docs/
   BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md   # référence fonctionnelle
   DECISION_COMMISSION.md         # décision gelée lot 6
   PLAN_LOT5_FINANCES.md          # modèle de preuve TDD
+  PLAN_LOT6_COMMISSIONS.md       # plan + preuve TDD lot 6
 server/
-  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, deps
-  models/     # registre, tenant_base, finance (lot 5)
-  services/   # finance.py (calculs + transaction centralisée), provisioning, activation
-tests/        # test_lot1..5 + test_corrections_avant_lot6
+  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, commissions, deps
+  models/     # registre, tenant_base, finance (lot 5), commission (lot 6)
+  schemas/    # commission.py (lot 6)
+  services/   # finance.py, commission.py, provisioning, activation
+tests/        # test_lot1..6 + lot6_fixtures.py + test_corrections_avant_lot6
 scripts/      # migrer_tenants.py, verifier.sh (si présent)
 ```
 
