@@ -492,9 +492,11 @@ Les prochaines étapes visent à compléter le cycle de gestion d'un centre de l
 
 ## 📚 Documentation du projet
 
-Les documents de référence sont disponibles dans ce dossier [`docs/`](.) :
+Le contexte persistant pour les sessions de développement est dans [`CLAUDE.md`](CLAUDE.md).
 
-- [Cahier des charges consolidé V3.0](BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md)
+Les documents de référence sont disponibles dans ce dossier [`docs/`](docs/) :
+
+- [Cahier des charges consolidé V3.0](docs/BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md)
 - [Audit de l'ancien projet](AUDIT_DE_L_EXISTANT.md)
 - [README de continuité](BERNI-WASH_MANAGER_README_CONTINUITE.md)
 - [Plan de corrections et développement](PLAN_CORRECTIONS_ET_LOT3.md)

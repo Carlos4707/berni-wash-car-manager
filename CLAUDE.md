@@ -1,0 +1,111 @@
+# CLAUDE.md — Berni-Wash Car Manager
+
+> Fichier de contexte persistant pour toute session de travail sur ce dépôt.
+> **À lire en entier avant toute modification.** Il survit aux redémarrages de machine.
+
+## 1. Identité et état actuel
+
+- **Produit :** Berni-Wash Car Manager — plateforme SaaS de gestion de centres de lavage automobile.
+- **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
+- **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
+- **Dernier checkpoint validé :** lot 5 finalisé + corrections avant lot 6.
+  - **84 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-03).
+  - Branche de travail : `master`.
+
+### Avancement par lots
+
+| Lot | Contenu | État |
+|---|---|---|
+| 0 | Audit et architecture | Réalisé |
+| 1 | Registre, entreprises, provisioning, machines | Implémenté |
+| 2 | Employés, authentification, rôles, audit | Implémenté |
+| 3 | Clients, véhicules, catalogue, tarifs | Implémenté |
+| 4 | Ordres, affectations, états, remise | Implémenté |
+| 5 | Facturation, caisse, finances | Implémenté (commissions exclues) |
+| 6 | **Commissions + rapports** | **À faire (prochain)** |
+| 7 | Abonnements, extensions, paiements avancés (AvadaPay…) | À faire |
+| 8 | Internationalisation (devises configurables, 4 langues) | À faire |
+| 9 | SQLite locale et synchronisation | À faire |
+| 10 | Assistance, supervision, sauvegardes | À faire |
+| 11 | Recette finale et distributions Windows/Linux | À faire |
+
+## 2. Décisions gelées (ne pas re-débattre sans l'éditeur)
+
+- **Commission (CDC V3 §7.4) :** base = **TTC / après remise / prestation effectuée** (ordre `REMIS`).
+  Voir `docs/DECISION_COMMISSION.md`.
+  - Hiérarchie des taux : service+laveur > individuel > général.
+  - Taux, base et montant **figés au moment du calcul** (jamais de relecture d'une règle modifiée).
+  - États : `CALCULEE` → `A_APPROUVER` → `APPROUVEE` → `PAYEE`, plus `ANNULEE`/`AJUSTEE` avec motif.
+- **Devise par défaut :** BIF, configurable par entreprise (CDC §7.6).
+- **Règle d'or financière :** jamais d'addition de devises différentes sans conversion explicite et datée. Toute opération porte la devise de sa facture/session.
+- **Moyens de paiement modélisés :** `ESPECES`, `MOBILE_MONEY`, `CARTE`, `VIREMENT`. Prestataire à intégrer au lot 7 (AvadaPay recommandé).
+- **Facture validée = immuable.** Corrections uniquement par avoir. Aucun endpoint DELETE.
+- **Un lavage réalisé n'est pas une recette encaissée** : facture créée en `BROUILLON`, validation explicite séparée.
+- **Multi-tenant :** chaque entreprise a sa propre base PostgreSQL (`tenant_*`). Isolation stricte, contrôlée côté serveur.
+
+## 3. Règles de travail obligatoires (TDD)
+
+1. **Tests AVANT le code.** Workflow : RED (reproducer compilé et exécuté) → commit checkpoint → GREEN → commit checkpoint → refactor → commit.
+2. **Coverage visé : 80 %+.** La preuve actuelle est la suite complète + tableau de garanties dans `docs/PLAN_LOT5_FINANCES.md`.
+3. **Commits checkpoint** avec messages `test:`, `fix:`, `refactor:`, `docs:`. Ne pas squasher avant d'avoir préservé la preuve RED/GREEN dans un doc.
+4. **Vérification avant de déclarer terminé :**
+   ```bash
+   .venv/bin/python -m pytest -q
+   .venv/bin/ruff check server tests scripts alembic
+   ```
+5. **Écrire un doc de preuve TDD** par lot dans `docs/` (voir `PLAN_LOT5_FINANCES.md` comme modèle).
+
+## 4. Conventions de code
+
+- Python 3.15, FastAPI, SQLAlchemy 2 (typé `Mapped`), Pydantic v2, Alembic, PostgreSQL.
+- **Immutabilité** : créer de nouveaux objets, jamais muter en place.
+- **Fonctions < 50 lignes**, fichiers < 800 lignes, many small files.
+- **Aucun `console.log` / print de debug** dans le code livré.
+- **Aucun secret en dur** : tout dans `.env` via variables d'environnement. Ne jamais coller de token/cle dans un chat, un commit ou un fichier versionné.
+- Arrondi **ligne par ligne** (`calculer_ligne`) ; le total = somme des lignes.
+- Idempotence : chaque opération financière a une `cle_idempotence` unique + `empreinte_request` hachée (SHA-256). `reference_externe` n'est jamais persistée.
+- Journalisation : chaque opération financière écrit dans `JournalAudit` avec `correlation_id`.
+- Path params typés `UUID` (422 sur identifiant malformé, pas 500).
+- Sessions tenant fermées dans un `finally` via générateur FastAPI.
+
+## 5. Pièges connus / ne pas refaire
+
+- Ne **jamais** coder un calcul financier avant validation de sa base par l'éditeur (c'est pour ça que le lot 5 a exclu les commissions).
+- Ne pas additionner des montants de devises différentes.
+- Ne pas modifier une facture validée — passer par un avoir.
+- Un avoir seul ne marque **pas** une facture `REMBOURSEE` ; seul un remboursement effectif le fait.
+- Un remboursement total ne doit **pas** effacer un solde créditeur créé par un avoir (corrigé avant lot 6 — test de régression dans `tests/test_corrections_avant_lot6.py`).
+- `generer_numero` : la contrainte d'unicité en base est l'arbitre final ; sous concurrence extrême un collision donne encore un 500 (séquence PostgreSQL recommandée).
+- Les fixtures de tests nettoient les tables mais **pas** les bases `tenant_*` résiduelles : nettoyage manuel périodique en dev.
+- Ne pas exécuter les tests sur une base contenant des données réelles.
+
+## 6. Arborescence utile
+
+```
+README.md                      # visible sur GitHub, bandeau "en cours"
+CLAUDE.md                      # CE FICHIER
+docs/
+  BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md   # référence fonctionnelle
+  DECISION_COMMISSION.md         # décision gelée lot 6
+  PLAN_LOT5_FINANCES.md          # modèle de preuve TDD
+server/
+  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, deps
+  models/     # registre, tenant_base, finance (lot 5)
+  services/   # finance.py (calculs + transaction centralisée), provisioning, activation
+tests/        # test_lot1..5 + test_corrections_avant_lot6
+scripts/      # migrer_tenants.py, verifier.sh (si présent)
+```
+
+## 7. Démarrage rapide
+
+```bash
+source .venv/bin/activate
+python -m uvicorn server.main:app --reload
+# Health : http://127.0.0.1:8000/health  |  Docs : /docs
+```
+
+## 8. Warning de statut
+
+**Ce dépôt contient un logiciel incomplet.** Toute réponse ou documentation doit
+clairement distinguer ce qui est implémenté et testé de ce qui est seulement prévu.
+Ne jamais présenter une fonctionnalité planifiée comme livrée.
