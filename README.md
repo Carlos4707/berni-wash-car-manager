@@ -1,149 +1,101 @@
-<div align="center">
+# Berni-Wash Car Manager
 
-# BERNI-WASH CAR MANAGER
+Backend de gestion pour centres de lavage automobile, developed by BERNIWEGI TECHNOLOGY.
 
-### La plateforme de gestion intelligente des centres de lavage automobile
+> **Projet en cours de développement — ne pas utiliser en production.**
+> L'API FastAPI et les lots 1 à 6 sont implémentés et testés. L'application graphique,
+> les rapports avancés, les notifications, le mode hors ligne et l'internationalisation
+> ne sont pas encore livrés. Voir [État du développement](#état-du-développement).
 
-**Un projet de BERNIWEGI TECHNOLOGY**
-
-> ## 🚧 PROJET EN COURS DE DÉVELOPPEMENT
->
-> **Ce logiciel n'est pas encore terminé.** Le backend (API FastAPI) et les lots 1 à 6
-> sont implémentés et testés, mais l'application graphique, les rapports avancés, les
-> notifications, le mode hors ligne et l'internationalisation ne sont pas encore livrés.
-> **Ne l'utilisez pas en production.** Voir [l'état du développement](#-état-du-développement).
-
-[![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange?style=for-the-badge)](https://github.com/Carlos4707/berni-wash-car-manager)
+[![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange)](https://github.com/Carlos4707/berni-wash-car-manager)
 [![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![SQLAlchemy](https://img.shields.io/badge/ORM-SQLAlchemy-D71F00)](https://www.sqlalchemy.org/)
 [![Alembic](https://img.shields.io/badge/Migrations-Alembic-6BA81E)](https://alembic.sqlalchemy.org/)
-[![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)](#licence)
 
-**Centraliser. Organiser. Contrôler. Développer.**
+[Présentation](#présentation) · [Architecture](#architecture) · [Fonctionnalités](#fonctionnalités) · [Installation](#installation) · [État du développement](#état-du-développement) · [Feuille de route](#feuille-de-route)
 
-[Présentation](#-présentation) •
-[Architecture](#-architecture-technique) •
-[Fonctionnalités](#-fonctionnalités) •
-[Installation](#-installation-pour-les-développeurs) •
-[Feuille de route](#-feuille-de-route)
+## Présentation
 
-</div>
+Berni-Wash Car Manager est un outil de gestion destiné aux centres de lavage automobile.
+Il couvre les besoins courants d'un centre : clients et véhicules, prestations et tarifs,
+ordres de lavage, facturation, caisse et commissions des laveurs.
 
----
+Le projet est conçu comme une plateforme SaaS multi-entreprises : chaque entreprise
+dispose de sa propre base PostgreSQL et plusieurs postes peuvent travailler sur les
+mêmes données. L'accès et les permissions sont contrôlés côté serveur.
 
-## 📌 Présentation
+À ce stade, le dépôt contient l'API et les règles métier correspondant aux lots 1 à 6.
+Le client desktop et le mode hors ligne ne sont pas encore implémentés.
 
-**BERNI-WASH CAR MANAGER** est un logiciel de gestion destiné aux centres de lavage automobile. Il est développé par **BERNIWEGI TECHNOLOGY** pour aider les professionnels du lavage à organiser leurs opérations, suivre leurs clients et leurs véhicules, gérer les prestations et contrôler le travail effectué par leurs équipes.
+## Pourquoi ce projet
 
-Le projet est conçu comme une plateforme **SaaS multi-entreprises et multipostes** : plusieurs entreprises pourront utiliser le même service, chacune dans un environnement de données strictement séparé. Plusieurs ordinateurs d'une même entreprise pourront travailler sur les mêmes informations.
+Un centre de lavage doit suivre bien plus que le nettoyage d'un véhicule : identifier
+les clients et leurs véhicules, connaître les tarifs, enregistrer les arrivées, suivre
+l'avancement des lavages, affecter les tâches, contrôler la remise des véhicules,
+conserver un historique et protéger les données de chaque entreprise.
 
-L'objectif est de faire évoluer la gestion quotidienne d'un centre de lavage vers un système centralisé, traçable, sécurisé et configurable.
+Le projet réunit progressivement ces besoins dans un seul outil.
 
-> **État du projet :** 🚧 **en cours de développement — non prêt pour la production.** Le dépôt contient une API FastAPI, les briques métier des lots 1 à 6 (registre, employés, clients, catalogue, ordres de lavage, facturation, caisse et commissions des laveurs). L'application graphique desktop, les rapports avancés, les notifications et la synchronisation hors ligne font partie des étapes à venir. Voir [l'état réel des fonctionnalités](#-état-du-développement).
+## À qui s'adresse le logiciel
 
-## 🎯 Pourquoi ce projet ?
+- Propriétaires de centres : vue structurée de l'activité.
+- Gérants : organisation des équipes et suivi des ordres.
+- Caissiers et comptables : facturation et suivi financier.
+- Laveurs : connaissance des véhicules et des tâches attribuées.
+- Développeurs : contribution à une base Python modulaire.
 
-Un centre de lavage doit gérer bien plus que le simple nettoyage d'un véhicule. Il doit notamment pouvoir :
+## Fonctionnalités
 
-- identifier ses clients et retrouver leurs véhicules ;
-- connaître les prestations proposées et leurs tarifs ;
-- enregistrer chaque véhicule à son arrivée ;
-- suivre l'avancement de chaque lavage ;
-- affecter les tâches aux employés ;
-- contrôler la remise du véhicule à son propriétaire ;
-- conserver un historique fiable des opérations ;
-- protéger les données de chaque entreprise.
+La distinction est faite entre ce qui est dans le dépôt et ce qui reste à construire.
 
-BERNI-WASH CAR MANAGER vise à réunir progressivement ces besoins dans un seul outil.
+### Entreprises et isolation des données
 
-## 👥 À qui s'adresse le logiciel ?
+Le backend comprend un registre central des entreprises, la génération de clés
+entreprise, le provisionnement d'une base dédiée, l'activation des machines et le
+contrôle du nombre de postes autorisés.
 
-- **Propriétaires de centres de lavage** : disposer d'une vue structurée de l'activité.
-- **Gérants et responsables** : organiser les équipes et suivre les ordres de lavage.
-- **Caissiers et comptables** : disposer, à terme, d'un suivi financier et d'une facturation centralisés.
-- **Laveurs** : connaître les véhicules et les tâches qui leur sont attribués.
-- **Développeurs** : contribuer à une architecture Python modulaire et documentée.
+Quotas prévus au niveau du forfait :
 
-## ✨ Fonctionnalités
-
-Les fonctionnalités sont présentées en distinguant ce qui est déjà implémenté dans le dépôt de ce qui reste à construire.
-
-### 1. Gestion des entreprises et isolation des données
-
-Le backend dispose d'un registre central des entreprises et d'un mécanisme de provisionnement de bases de données dédiées.
-
-- Création et enregistrement d'une entreprise.
-- Génération et gestion d'une clé entreprise.
-- Provisionnement d'un espace de données dédié.
-- Activation et vérification des ordinateurs.
-- Contrôle du nombre de machines autorisées selon le forfait.
-- Séparation des données entre les entreprises.
-
-**Quotas prévus dans le modèle d'abonnement :**
-
-| Forfait | Nombre de machines |
+| Forfait | Machines |
 |---|---:|
 | Basic | 1 |
 | Standard | 3 |
 | Pro | 5 |
 | Enterprise | Selon contrat |
 
-Une clé entreprise sert à rattacher une installation à une entreprise. Elle ne remplace pas les identifiants personnels d'un employé.
+La clé entreprise rattache une installation à une entreprise ; elle ne remplace pas
+les identifiants individuels des employés.
 
-### 2. Gestion des employés et des accès
+### Employés et accès
 
-Le backend comprend les premières fonctions d'administration des employés et d'authentification.
+Compte administrateur initial, création et authentification des employés, hachage
+Argon2id, jetons JWT, rôles et permissions vérifiés côté serveur, journal d'audit.
 
-- Création du compte administrateur initial.
-- Création et authentification des employés.
-- Hachage des mots de passe avec Argon2id.
-- Authentification par jeton JWT.
-- Rôles et permissions contrôlés côté serveur.
-- Journalisation des événements d'audit.
+Rôles prévus : administrateur, gérant, caissier, laveur, superviseur, comptable.
+Les droits effectifs dépendent des permissions attribuées.
 
-Les rôles métier prévus comprennent notamment l'administrateur, le gérant, le caissier, le laveur, le superviseur et le comptable. Les droits effectifs dépendent de la configuration et des permissions attribuées.
+### Clients et véhicules
 
-### 3. Gestion des clients et des véhicules
+Enregistrement de clients particuliers ou professionnels, recherche, association de
+plusieurs véhicules, suivi de la plaque, de la marque, du modèle, de la catégorie et de
+la couleur, changement de propriétaire et historique des propriétaires.
 
-Les premières routes API de ce module sont présentes.
+### Catalogue et tarifs
 
-- Enregistrement des clients particuliers et professionnels.
-- Recherche de clients.
-- Association de plusieurs véhicules à un client.
-- Informations du véhicule : plaque, marque, modèle, catégorie et couleur.
-- Changement de propriétaire d'un véhicule.
-- Historique des propriétaires successifs.
+Catégories de véhicules, prestations avec description et durée indicative, tarifs par
+catégorie et gestion des devises. L'entreprise configure son catalogue : lavage
+extérieur, lavage intérieur, lavage complet, nettoyage des sièges, nettoyage moteur,
+detailing, etc. Aucun catalogue commercial n'est préchargé.
 
-### 4. Catalogue des prestations et tarifs
+### Ordres de lavage
 
-Le catalogue permet de structurer les services proposés par un centre de lavage.
+Création et consultation des ordres, lignes de prestation avec prix figé à la création,
+affectation de plusieurs employés, historique des états, ticket de dépôt, code de
+remise à usage unique vérifié avant la remise du véhicule, annulation motivée.
 
-- Catégories de véhicules.
-- Création des prestations.
-- Description et durée indicative des prestations.
-- Tarifs associés aux prestations et aux catégories de véhicules.
-- Gestion des devises dans les tarifs.
-
-Exemples de prestations que l'entreprise pourra configurer : lavage extérieur, lavage intérieur, lavage complet, nettoyage des sièges, nettoyage moteur ou detailing. Ces exemples décrivent le domaine fonctionnel ; ils ne constituent pas un catalogue commercial préchargé garanti.
-
-### 5. Ordres de lavage et suivi opérationnel
-
-Le dépôt contient les premières fonctions API de gestion des ordres de lavage.
-
-- Création et consultation des ordres.
-- Association d'un client et d'un véhicule.
-- Ajout de lignes de prestations et de prix.
-- Conservation du prix appliqué au moment de la création de l'ordre.
-- Affectation de plusieurs employés à un ordre.
-- Historique des changements d'état.
-- Ticket de dépôt.
-- Code de remise à usage unique.
-- Vérification du code avant la remise du véhicule.
-- Annulation avec motif.
-
-**Cycle opérationnel représenté :**
+Les transitions sont contrôlées par le backend :
 
 ```mermaid
 flowchart TD
@@ -159,30 +111,35 @@ flowchart TD
     D -.-> X
 ```
 
-Les transitions sont contrôlées par le backend. Un ordre ne peut pas passer directement de l'arrivée à la remise sans suivre les étapes autorisées.
+### Facturation, caisse et commissions (lots 5 et 6)
 
-### 6. Modules prévus pour les prochaines étapes
+Factures avec prix et taxes figés, validation explicite séparée de la réalisation du
+lavage, immutabilité des factures validées, paiements complets ou partiels, acomptes,
+reçus, avoirs, remboursements, sessions de caisse, dépenses, comptage, écarts et
+rapports groupés par devise.
 
-Les éléments suivants appartiennent à la vision fonctionnelle du produit, mais ne doivent pas être considérés comme déjà livrés :
+Le lot 6 ajoute les commissions des laveurs : règles de taux hiérarchiques
+(service + laveur, puis individuel, puis général), calcul figé ligne par ligne sur la
+base TTC après remise d'un ordre remis, cycle
+`CALCULEE → A_APPROUVER → APPROUVEE → PAYEE`, annulation et ajustement avec motif,
+idempotence, journalisation, contrôle de devise et rapport minimal par laveur.
 
-- Rapports financiers et statistiques d'activité avancés (le rapport minimal des commissions est livré).
-- Partage/pro-rata des commissions entre plusieurs laveurs (décision produit à prendre avant le lot 7).
-- Notifications au client lorsque son véhicule est prêt.
-- Application desktop avec interface PySide6.
-- Base SQLite locale sur chaque poste.
-- Synchronisation des données entre les postes et le serveur.
-- Mode de travail hors ligne et résolution des conflits.
-- Interface multilingue : français, anglais, kiswahili et kirundi.
-- Mises à jour logicielles avec vérification et approbation de l'utilisateur.
-- Assistance et supervision centralisées.
+La base de calcul a été validée par l'éditeur : voir
+[DECISION_COMMISSION.md](docs/DECISION_COMMISSION.md).
+Le partage d'une commission entre plusieurs laveurs et le paiement effectif relèvent
+du lot 7.
 
----
+### Pas encore livré
 
-## 🏗️ Architecture technique
+- Rapports financiers avancés et statistiques détaillées.
+- Partage/pro-rata des commissions entre laveurs.
+- Notifications aux clients.
+- Application desktop PySide6.
+- Base SQLite locale, synchronisation et mode hors ligne.
+- Interface multilingue (français, anglais, kiswahili, kirundi).
+- Mises à jour logicielles et assistance centralisée.
 
-Le projet sépare le serveur, les données, les modèles métier et le futur client desktop.
-
-### Vue d'ensemble de l'architecture cible
+## Architecture
 
 ```mermaid
 flowchart TB
@@ -196,9 +153,9 @@ flowchart TB
         PC2 --- LOCAL2
     end
 
-    API["API centrale FastAPI<br/>Authentification - Permissions - Règles métier"]
-    REG[("Registre central<br/>Entreprises - Clés - Machines - Abonnements")]
-    subgraph TENANTS["Données métier isolées"]
+    API["API FastAPI<br/>Authentification - Permissions - Règles métier"]
+    REG[("Registre central<br/>Entreprises - Clés - Machines")]
+    subgraph TENANTS["Données isolées par entreprise"]
         DB1[("PostgreSQL<br/>Entreprise A")]
         DB2[("PostgreSQL<br/>Entreprise B")]
     end
@@ -211,11 +168,12 @@ flowchart TB
     REG --> DB2
 ```
 
-**Important :** le schéma présente l'architecture visée. À ce stade, le client desktop et les bases SQLite locales avec leur mécanisme de synchronisation ne sont pas encore implémentés. Le backend et le registre PostgreSQL constituent la partie actuellement développée.
+Le schéma montre l'architecture visée. Le client desktop et les bases SQLite locales
+ne sont pas encore implémentés ; le backend et le registre PostgreSQL constituent la
+partie développée.
 
-### Principe du multi-tenant
-
-Chaque entreprise possède son propre espace de données. Le registre central permet au serveur de retrouver le tenant correspondant à l'entreprise authentifiée.
+Chaque entreprise a sa propre base. Le registre permet au serveur de retrouver le tenant
+de l'entreprise authentifiée. Les clients ne se connectent jamais directement aux bases.
 
 ```mermaid
 sequenceDiagram
@@ -227,168 +185,101 @@ sequenceDiagram
     P->>A: Requête HTTPS + JWT
     A->>R: Identifier le tenant
     R-->>A: Informations du tenant
-    A->>T: Exécuter l'opération autorisée
+    A->>T: Opération autorisée
     T-->>A: Résultat
     A-->>P: Réponse API
 ```
 
-Les clients ne doivent jamais se connecter directement aux bases PostgreSQL. Les autorisations et l'accès aux données sont contrôlés par le serveur.
+Technologies utilisées : Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Pydantic,
+Argon2id, JWT/PyJWT, Pytest et Ruff. PySide6 et SQLite sont prévus pour les étapes
+ultérieures.
 
-### Technologies utilisées
-
-| Technologie | Rôle |
-|---|---|
-| Python | Langage principal |
-| FastAPI | API HTTP et logique serveur |
-| PostgreSQL | Stockage central |
-| SQLAlchemy | Modélisation et accès aux données |
-| Alembic | Migrations de schéma |
-| Pydantic | Validation des données |
-| Argon2id | Hachage des mots de passe |
-| JWT / PyJWT | Authentification par jetons |
-| PySide6 | Technologie prévue pour le client desktop |
-| SQLite | Stockage local prévu pour le mode hors ligne |
-| Pytest | Tests automatisés |
-| Ruff | Vérification et qualité du code |
-
-## 📂 Organisation du dépôt
+## Organisation du dépôt
 
 ```text
 berni-wash-car-manager/
-│
 ├── server/
-│   ├── api/
-│   │   ├── saas.py          # Entreprises et activation SaaS
-│   │   ├── employes.py      # Employés et authentification
-│   │   ├── clients.py       # Clients et véhicules
-│   │   ├── catalogue.py     # Catégories, prestations et tarifs
-│   │   ├── ordres.py        # Ordres de lavage
-│   │   ├── facturation.py   # Factures, paiements, avoirs, remboursements
-│   │   ├── caisse.py        # Sessions, mouvements, dépenses, rapports
-│   │   ├── commissions.py   # Règles, calcul et cycle de vie (lot 6)
-│   │   └── deps.py          # Dépendances et contrôle des accès
-│   │
-│   ├── core/
-│   │   ├── database.py      # Connexion au registre central
-│   │   ├── tenant_db.py     # Connexions aux bases des entreprises
-│   │   └── security.py      # Fonctions de sécurité
-│   │
-│   ├── models/
-│   │   ├── registre.py      # Modèles du registre central
-│   │   ├── tenant_base.py   # Modèles métier des entreprises (lots 1-4)
-│   │   ├── finance.py       # Facturation et caisse (lot 5)
-│   │   └── commission.py    # Règles et commissions figées (lot 6)
-│   │
-│   ├── schemas/             # Schémas et validation Pydantic
-│   │   ├── ordre.py         # Schémas des ordres (lot 4)
-│   │   ├── facturation.py   # Schémas financiers (lot 5)
-│   │   ├── caisse.py        # Schémas de caisse (lot 5)
-│   │   └── commission.py    # Schémas des commissions (lot 6)
-│   │
-│   ├── services/            # Provisionnement, activation, règles financières
-│   ├── config.py            # Configuration serveur
-│   └── main.py              # Point d'entrée FastAPI
-│
-├── client/                  # Futur client desktop
-├── shared/                  # Éléments communs
-├── alembic/                 # Migrations de base de données
-├── tests/                   # Tests automatisés
-├── scripts/                 # Scripts d'administration
-├── docs/                    # Cahier des charges et audits
+│   ├── api/        # saas, employes, clients, catalogue, ordres,
+│   │               # facturation, caisse, commissions, deps
+│   ├── core/       # database, tenant_db, security
+│   ├── models/     # registre, tenant_base, finance, commission
+│   ├── schemas/    # ordre, facturation, caisse, commission
+│   ├── services/   # provisioning, activation, finance, commission
+│   ├── config.py
+│   └── main.py
+├── alembic/        # migrations
+├── docs/           # cahier des charges, décisions, preuves TDD
+├── scripts/        # scripts d'administration
+├── tests/          # tests automatisés
+├── client/         # futur client desktop
+├── shared/
 ├── alembic.ini
 ├── pyproject.toml
 ├── requirements.txt
 └── README.md
 ```
 
-## 🚦 État du développement
+## État du développement
 
-Le projet avance par lots afin de valider progressivement les fondations avant d'ajouter les modules financiers et la synchronisation.
+Le projet avance par lots.
 
-| Lot | Contenu | État indiqué dans le dépôt |
+| Lot | Contenu | État |
 |---|---|---|
 | 0 | Audit et architecture | Réalisé |
 | 1 | Registre, entreprises, provisioning, machines | Implémenté |
-| 2 | Employés, authentification, rôles et audit | Implémenté |
-| 3 | Clients, véhicules, catalogue et tarifs | Implémenté |
-| 4 | Ordres, affectations, états et remise | Implémenté |
-| 5 | Facturation, caisse, finances (commissions exclues) | Implémenté |
+| 2 | Employés, authentification, rôles, audit | Implémenté |
+| 3 | Clients, véhicules, catalogue, tarifs | Implémenté |
+| 4 | Ordres, affectations, états, remise | Implémenté |
+| 5 | Facturation, caisse, finances | Implémenté |
 | 6 | Commissions des laveurs et rapport minimal | Implémenté |
-| 7 | Abonnements, extensions et paiements avancés | À développer |
-| 8 | Mises à jour et langues | À développer |
-| 9 | SQLite locale et synchronisation | À développer |
-| 10 | Assistance, supervision et sauvegardes | À développer |
-| 11 | Recette finale et distributions Windows/Linux | À développer |
+| 7 | Abonnements, extensions, paiements avancés | À faire |
+| 8 | Internationalisation | À faire |
+| 9 | SQLite locale et synchronisation | À faire |
+| 10 | Assistance, supervision, sauvegardes | À faire |
+| 11 | Recette finale et distributions Windows/Linux | À faire |
 
-Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres, la facturation, la caisse, les commissions et la sécurité financière. La suite couvre **120 tests (lots 1 à 6)** et le contrôle Ruff ne signale aucune erreur (dernière vérification : 2026-12-04). Le lot 5 ajoute explicitement : factures avec prix et taxes figés, transitions contrôlées, immutabilité des factures validées, paiements complets/partiels et acomptes, reçus, avoirs, remboursements, sessions de caisse, dépenses justifiées, comptage et écarts, rapports groupés par devise, journalisation et idempotence des opérations financières. Le lot 6 ajoute : règles de taux hiérarchiques, calcul figé et idempotent, cycle de vie complet, ajustements tracés, contrôle de devise et rapport minimal par laveur.
+La suite de tests couvre 120 tests (lots 1 à 6) et `ruff check` ne signale aucune
+erreur (dernière vérification : 2026-12-04). Les preuves TDD sont dans
+[PLAN_LOT5_FINANCES.md](docs/PLAN_LOT5_FINANCES.md) et
+[PLAN_LOT6_COMMISSIONS.md](docs/PLAN_LOT6_COMMISSIONS.md).
 
-**Commissions (CDC V3 §7.4) :** la base de calcul est **validée par l'éditeur : TTC, après remise, sur prestation effectuée** (voir [décision](docs/DECISION_COMMISSION.md)). Le lot 6 implémente : règles de taux (hiérarchie service+laveur > individuel > général), calcul figé ligne par ligne, cycle `CALCULEE → A_APPROUVER → APPROUVEE → PAYEE`, annulation/ajustement avec motif, idempotence, journalisation, contrôle de devise, et rapport minimal par laveur et par devise. Le partage entre laveurs et le paiement effectif (AvadaPay) relèvent du lot 7.
+Points encore ouverts : partage des commissions, rapports avancés, conversion de
+devises, notifications, client graphique, synchronisation hors ligne, règles fiscales
+et prestataires de paiement.
 
-### Points fonctionnels volontairement non présentés comme terminés
+## Installation
 
-- Les commissions des laveurs sont calculées et suivies, mais le partage entre plusieurs laveurs affectés à un même ordre reste à arbitrer (lot 7).
-- La facturation de base est livrée, mais la gestion financière complète (rapports avancés, conversion de devises) ne l'est pas encore.
-- Les notifications client ne sont pas encore livrées.
-- Le client graphique PySide6 et la synchronisation SQLite ne sont pas encore livrés.
-- Les règles fiscales, les prestataires de paiement et certaines règles de fonctionnement hors ligne restent à définir.
+Cette procédure concerne le backend API uniquement.
 
----
-
-## 💻 Installation pour les développeurs
-
-> Cette procédure concerne le **backend API**. Elle ne permet pas encore d'installer une application desktop complète.
-
-### Prérequis
-
-- Python 3.10 ou supérieur (version compatible avec les dépendances du projet).
-- PostgreSQL.
-- Git.
-- Un terminal.
-
-### 1. Récupérer le projet
+Prérequis : Python 3.10+, PostgreSQL, Git.
 
 ```bash
 git clone https://github.com/Carlos4707/berni-wash-car-manager.git
 cd berni-wash-car-manager
-```
-
-### 2. Créer un environnement virtuel
-
-Linux / macOS :
-
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-Windows PowerShell :
+Sous Windows PowerShell, remplacer l'activation par :
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-### 3. Installer les dépendances
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### 4. Préparer PostgreSQL
-
-Créer une base centrale et un utilisateur dédié. Exemple à adapter à ton installation PostgreSQL :
+Créer la base centrale et un utilisateur dédié, en adaptant le mot de passe :
 
 ```sql
 CREATE USER berniwash_app WITH PASSWORD 'REMPLACER_PAR_UN_SECRET_SOLIDE';
 CREATE DATABASE berniwash_manager OWNER berniwash_app;
 ```
 
-Le service doit également pouvoir créer et gérer les bases dédiées aux entreprises. Les droits PostgreSQL nécessaires au provisionnement doivent être configurés de façon sécurisée pour l'environnement choisi.
+Le service doit aussi pouvoir créer les bases des entreprises. Les droits nécessaires
+doivent être limités à ce qui est strictement requis.
 
-### 5. Configurer les variables d'environnement
-
-Créer un fichier `.env` à la racine du projet :
+Créer un fichier `.env` à la racine :
 
 ```dotenv
 APP_NAME="Berni-Wash Manager"
@@ -408,144 +299,111 @@ JWT_EXPIRATION_MINUTES=480
 TENANT_DB_PREFIX=tenant_
 ```
 
-Générer une clé secrète avec Python :
+Générer la clé secrète avec :
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Utiliser une valeur différente et robuste pour le mot de passe PostgreSQL. Ne jamais publier le fichier `.env`, les mots de passe ou les clés dans GitHub.
+Ne jamais publier le fichier `.env`, les mots de passe ou les clés.
 
-### 6. Démarrer l'API
-
-Depuis la racine du projet :
+Démarrer l'API :
 
 ```bash
 python -m uvicorn server.main:app --reload
 ```
 
-Lorsque le serveur démarre correctement, les points d'accès de développement sont :
+Points d'accès en développement :
 
 | Ressource | Adresse |
 |---|---|
-| Vérification de santé | http://127.0.0.1:8000/health |
-| Documentation Swagger | http://127.0.0.1:8000/docs |
-| Documentation ReDoc | http://127.0.0.1:8000/redoc |
+| Santé | http://127.0.0.1:8000/health |
+| Swagger | http://127.0.0.1:8000/docs |
+| ReDoc | http://127.0.0.1:8000/redoc |
 
-Ne pas exposer directement ce serveur de développement sur Internet. Une configuration de production doit notamment prévoir HTTPS, la gestion des secrets, les sauvegardes, les permissions PostgreSQL et une politique de journalisation adaptée.
+Ne pas exposer ce serveur de développement sur Internet.
 
-## 🧪 Tests et qualité du code
+## Tests et qualité
 
-Les tests se trouvent dans le dossier `tests/`.
-
-Ils utilisent notamment `pytest`, `FastAPI TestClient` et PostgreSQL. Préparer une base de test isolée et configurer les variables d'environnement avant de les lancer.
-
-Exécuter la suite :
+Les tests utilisent pytest, FastAPI TestClient et PostgreSQL. Préparer une base de
+test isolée avant de les lancer.
 
 ```bash
 pytest -v
-```
-
-Vérifier le code avec Ruff :
-
-```bash
 ruff check .
 ```
 
-Les tests couvrent notamment :
+La suite couvre le provisionnement, les quotas, l'isolation des tenants,
+l'authentification, les rôles et permissions, les clients, les véhicules, le catalogue,
+les ordres, la facturation, la caisse, les commissions et la sécurité financière.
 
-- le provisionnement des entreprises ;
-- l'activation des machines et les quotas ;
-- l'isolation des tenants ;
-- la création et l'authentification des employés ;
-- les rôles, permissions et contrôles JWT ;
-- les clients, les véhicules et le catalogue ;
-- les ordres de lavage, les transitions et la remise du véhicule.
+Ne jamais exécuter les tests sur une base contenant des données réelles : les fixtures
+effectuent des opérations de nettoyage. Les bases `tenant_*` résiduelles doivent être
+supprimées manuellement en développement.
 
-Ne jamais exécuter les tests sur une base contenant des données réelles : certaines fixtures effectuent des opérations de nettoyage.
-
-## 🔐 Sécurité et protection des données
-
-La sécurité est un principe central du projet.
+## Sécurité
 
 - Mots de passe hachés avec Argon2id.
-- Authentification des employés par JWT.
-- Vérification des permissions côté serveur.
+- Authentification par JWT et permissions vérifiées côté serveur.
 - Isolation des données par entreprise.
 - Accès aux bases PostgreSQL réservé au backend.
-- Validation des données reçues par l'API.
-- Journalisation des événements importants.
-- Secrets configurés par variables d'environnement.
-- Migrations de schéma suivies avec Alembic.
+- Validation des entrées et journalisation des événements.
+- Secrets fournis par variables d'environnement.
+- Migrations suivies avec Alembic.
 
-La sécurité doit continuer à être renforcée et testée avant toute mise en production. La présence d'un mécanisme de sécurité dans le code ne remplace pas un audit complet ni une configuration correcte du serveur.
+Ces mécanismes ne remplacent pas un audit de sécurité complet avant la mise en
+production.
 
-## 🗺️ Feuille de route
+## Feuille de route
 
-Les prochaines étapes visent à compléter le cycle de gestion d'un centre de lavage :
+1. Abonnements, extensions et paiements avancés (AvadaPay recommandé), partage des commissions.
+2. Rapports avancés et rapprochements financiers.
+3. Notifications aux clients.
+4. Application desktop PySide6.
+5. Stockage SQLite local, synchronisation et mode hors ligne.
+6. Internationalisation : français, anglais, kiswahili, kirundi.
+7. Mises à jour vérifiées et approuvées par l'utilisateur.
+8. Sauvegardes, supervision, audit de sécurité et distributions Windows/Linux.
 
-1. **Lot 7 — Abonnements et paiements avancés** : partage des commissions entre laveurs et intégration de prestataires (AvadaPay recommandé).
-2. **Rapports avancés** : statistiques d'activité et rapprochements financiers détaillés.
-3. **Notifications** : informer les clients lorsque leur véhicule est prêt.
-5. **Application desktop** : interface PySide6 pour les utilisateurs du centre.
-6. **Mode hors ligne** : stockage SQLite local et synchronisation contrôlée.
-7. **Internationalisation** : français, anglais, kiswahili et kirundi.
-8. **Mises à jour** : téléchargement vérifié, notes de version et approbation de l'utilisateur.
-9. **Déploiement** : sauvegardes, supervision, tests de sécurité et distributions Windows/Linux.
+## Documentation
 
-## 📚 Documentation du projet
+Le contexte persistant pour les sessions de développement est dans [CLAUDE.md](CLAUDE.md).
 
-Le contexte persistant pour les sessions de développement est dans [`CLAUDE.md`](CLAUDE.md).
+Documents de référence :
 
-Les documents de référence sont disponibles dans ce dossier [`docs/`](docs/) :
-
-- [Cahier des charges consolidé V3.0](docs/BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md)
-- [Audit de l'ancien projet](AUDIT_DE_L_EXISTANT.md)
+- [Cahier des charges V3](docs/BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md)
+- [Audit de l'existant](AUDIT_DE_L_EXISTANT.md)
 - [README de continuité](BERNI-WASH_MANAGER_README_CONTINUITE.md)
-- [Plan de corrections et développement](PLAN_CORRECTIONS_ET_LOT3.md)
-- [Plan et preuve TDD du lot 5](docs/PLAN_LOT5_FINANCES.md)
-- [Plan et preuve TDD du lot 6](docs/PLAN_LOT6_COMMISSIONS.md)
-- [Décision — base de calcul des commissions](docs/DECISION_COMMISSION.md)
+- [Plan de corrections et lot 3](PLAN_CORRECTIONS_ET_LOT3.md)
+- [Preuve TDD du lot 5](docs/PLAN_LOT5_FINANCES.md)
+- [Preuve TDD du lot 6](docs/PLAN_LOT6_COMMISSIONS.md)
+- [Décision sur la base des commissions](docs/DECISION_COMMISSION.md)
 
-Ces documents détaillent les décisions d'architecture, les règles métier, les fonctionnalités attendues et les étapes de développement.
+## Contribution
 
-## 🤝 Contribution
+Les contributions et suggestions sont bienvenues.
 
-Les contributions et suggestions sont les bienvenues.
+1. Forker le dépôt et créer une branche dédiée.
+2. Respecter l'architecture et les conventions existantes.
+3. Ajouter ou mettre à jour les tests.
+4. Vérifier le code avec `ruff check .`.
+5. Ouvrir une Pull Request avec une description claire.
 
-Pour proposer une évolution :
+Toute modification touchant à l'isolation des entreprises, à l'authentification, aux
+données financières ou aux migrations doit être accompagnée de tests.
 
-1. Forker le dépôt.
-2. Créer une branche dédiée à la modification.
-3. Respecter l'architecture et les conventions existantes.
-4. Ajouter ou mettre à jour les tests.
-5. Vérifier le code avec `ruff check .`.
-6. Ouvrir une Pull Request avec une description claire du changement.
+## BERNIWEGI TECHNOLOGY
 
-Toute modification touchant à l'isolation des entreprises, à l'authentification, aux données financières ou aux migrations doit être accompagnée de tests adaptés.
+BERNIWEGI TECHNOLOGY développe des outils Python pour des usages professionnels et
+quotidiens. Berni-Wash Car Manager est le produit consacré à la gestion des centres de
+lavage automobile.
 
-## 🏢 À propos de BERNIWEGI TECHNOLOGY
+- Éditeur : BERNIWEGI TECHNOLOGY
+- Dépôt : [github.com/Carlos4707/berni-wash-car-manager](https://github.com/Carlos4707/berni-wash-car-manager)
+- Profil : [Carlos4707](https://github.com/Carlos4707)
 
-**BERNIWEGI TECHNOLOGY** est une initiative de développement logiciel orientée vers la création de solutions Python utiles aux activités professionnelles et à la vie quotidienne.
+## Licence
 
-BERNI-WASH CAR MANAGER est le produit consacré à la gestion des centres de lavage automobile.
-
-- **Éditeur :** BERNIWEGI TECHNOLOGY
-- **Dépôt :** [github.com/Carlos4707/berni-wash-car-manager](https://github.com/Carlos4707/berni-wash-car-manager)
-- **Profil GitHub :** [Carlos4707](https://github.com/Carlos4707)
-
-## 📄 Licence
-
-Aucune licence open source n'est actuellement déclarée dans le dépôt. Les conditions de réutilisation, de modification et de distribution devront être précisées par l'éditeur avant toute publication sous licence.
-
----
-
-<div align="center">
-
-**BERNI-WASH CAR MANAGER**
-
-*Une gestion mieux organisée. Des opérations mieux suivies. Des entreprises mieux outillées.*
-
-Développé avec soin par **BERNIWEGI TECHNOLOGY**.
-
-</div>
+Aucune licence open source n'est déclarée. Les conditions de réutilisation, de
+modification et de distribution doivent être précisées par l'éditeur avant toute
+publication sous licence.
