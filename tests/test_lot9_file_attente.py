@@ -8,12 +8,13 @@ RED attendu : ModuleNotFoundError sur client.local.operations.
 
 from __future__ import annotations
 
+import sqlite3
 import uuid
 
 import pytest
 
-from tests.lot9_fixtures import base_factory, base_locale  # noqa: F401 — fixtures partagées
 from server.services.finance import empreinte_payload
+from tests.lot9_fixtures import base_factory, base_locale  # noqa: F401 — fixtures partagées
 
 
 def test_creation_operation_genere_uuid_valide(base_locale):
@@ -71,9 +72,14 @@ def test_empreinte_client_identique_au_serveur(base_locale):
 
 def test_operation_durable_apres_reouverture(tmp_path, base_factory):
     """Une opération en attente survit à la fermeture et réouverture de la base."""
-    from client.local.operations import creer_operation, lire_operations
+    from client.local.operations import (
+        creer_operation,
+        inscrire_operation,
+        lire_operations,
+    )
 
     base = base_factory(tmp_path / "poste_a.sqlite3")
+    base.initialiser()
     op = creer_operation(
         base,
         tenant_id=uuid.uuid4(),
@@ -84,9 +90,11 @@ def test_operation_durable_apres_reouverture(tmp_path, base_factory):
         operation_type="CREER_ORDRE",
         payload={"numero_ordre": "ORD-PERSISTANT"},
     )
+    inscrire_operation(base, op)
     base.fermer()
 
     base2 = base_factory(tmp_path / "poste_a.sqlite3")
+    base2.ouvrir()
     operations = lire_operations(base2, etat="pending")
     base2.fermer()
 
@@ -109,7 +117,7 @@ def test_unicite_cle_idempotence_locale(base_locale):
         payload={"numero_ordre": "ORD-DOUBLON"},
     )
     inscrire_operation(base_locale, op)
-    with pytest.raises(Exception):
+    with pytest.raises(sqlite3.IntegrityError):
         inscrire_operation(base_locale, op)
 
 
