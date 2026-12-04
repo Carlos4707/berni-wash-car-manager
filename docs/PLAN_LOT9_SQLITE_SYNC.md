@@ -178,8 +178,8 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | RED tranche 2 | `.venv/bin/python -m pytest tests/test_lot9_api_sync.py -q --tb=short` | **9 failed, 2 passed** — `ModuleNotFoundError: server.models.synchronisation` puis 404 sur toutes les routes `/api/sync/*` |
 | GREEN tranche 2 | idem | **11 passed** — tables tenant, état poste, push APPLIQUE, rejeu DOUBLON, clé+empreinte divergente → 409, pull paginé + checkpoint, isolation tenants, /etat sans secret, JWT requis, cache i18n hashé |
 | Refactor tranche 2 | idem | **11 passed** — `entity_id` réel renvoyé par le pull (au lieu d'un UUID aléatoire) |
-| RED tranche 3 | `.venv/bin/python -m pytest tests/test_lot9_conflits.py -q` | *à remplir (si D2.1)* |
-| GREEN tranche 3 | idem | *à remplir* |
+| RED tranche 3 | `.venv/bin/python -m pytest tests/test_lot9_conflits.py -q --tb=short` | **2 failed, 3 passed** — 404 sur `POST /api/sync/conflit/{id}` (D2.1 validée, blocage levé) |
+| GREEN tranche 3 | idem | **5 passed** — conflit détecté sans écrasement (2 clients distincts conservés), opération financière sans permission `REJETE`, décision admin tracée dans `JournalAudit`, laveur refusé 403, UUID malformé 422 |
 | RED tranche 4 | `.venv/bin/python -m pytest tests/test_lot9_hors_ligne.py -q` | *à remplir* |
 | GREEN tranche 4 | idem | *à remplir* |
 | Suite complète après tranche 1 | `.venv/bin/python -m pytest -q --tb=short` | **170 passed, 5 warnings en 410,20 s (2026-12-04, exit 0)** — 156 baseline + 14 nouveaux, aucune régression |
@@ -197,6 +197,10 @@ Tranche 2 (sur `master`) :
 - `f3cd455 feat(lot9): modeles sync tenant, routes push/pull/checkpoint/etat idempotents (GREEN 11 tests)`
 - `207a41b refactor(lot9): pull renvoie l'entity_id reel de l'operation appliquee`
 
-Checkpoints restants : tranche 3 (conflits, D2.1 validée) → tranche 4 (hors ligne/120 h) → `docs(lot9): final proof`.
+Tranche 3 (sur `master`) :
+- `6266224 test(lot9):RED reproducer resolution conflits D2.1 (route conflit 404)`
+- `56639f9 feat(lot9): resolution conflits D2.1 serveur autorite, decision admin tracee (GREEN 5 tests)`
+
+Checkpoints restants : tranche 4 (hors ligne/120 h) → `docs(lot9): final proof`.
 
 > Ce lot ne doit pas être annoncé livré tant que la section 2 n'est pas cochée par l'éditeur et que la section 9 n'est pas remplie avec des commandes réellement exécutées. GUI PySide6 = lot 11.
