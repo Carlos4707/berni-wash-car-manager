@@ -54,17 +54,29 @@ def _nettoyer_base(monkeypatch):
         db.close()
 
 
+@pytest.fixture
+def reference_entreprise(client):
+    """Crée une entreprise et retourne son id comme référence AvadaPay."""
+    r = client.post("/api/saas/entreprise", json={
+        "nom_commercial": "Lot7 Wash",
+        "email_proprietaire": "lot7@test.com",
+        "telephone_proprietaire": "+257-88888884",
+    })
+    assert r.status_code == 201, r.text
+    return r.json()["entreprise_id"]
+
+
 def _signer(charge: dict, secret: str = SECRET_TEST) -> str:
     """Calcule la signature HMAC-SHA256 d'une charge JSON."""
     corps = json.dumps(charge, separators=(",", ":"), sort_keys=True).encode()
     return hmac.new(secret.encode(), corps, hashlib.sha256).hexdigest()
 
 
-def _charge(evenement_id: str | None = None) -> dict:
+def _charge(evenement_id: str | None = None, reference: str = "REF-TEST-001") -> dict:
     return {
         "evenement_id": evenement_id or str(uuid.uuid4()),
         "type": "paiement.confirme",
-        "reference": "REF-TEST-001",
+        "reference": reference,
         "montant": 15000,
         "devise": "BIF",
         "statut": "CONFIRME",
@@ -85,18 +97,18 @@ def _envoyer(client, charge: dict, signature: str | None = None, secret: str = S
 
 # ── #1 : signature invalide rejetée ─────────────────────────────────
 
-def test_signature_invalide_refusee(client):
+def test_signature_invalide_refusee(client, reference_entreprise):
     """Un webhook signé avec un mauvais secret doit être rejeté."""
-    charge = _charge()
+    charge = _charge(reference=reference_entreprise)
     r = _envoyer(client, charge, secret="mauvais-secret")
     assert r.status_code in (400, 401), r.text
 
 
 # ── #2 : idempotence par identifiant d'événement ────────────────────
 
-def test_double_webhook_idempotent(client):
+def test_double_webhook_idempotent(client, reference_entreprise):
     """Deux réceptions du même événement ne créent qu'un seul paiement."""
-    charge = _charge()
+    charge = _charge(reference=reference_entreprise)
     r1 = _envoyer(client, charge)
     assert r1.status_code in (200, 201), r1.text
     r2 = _envoyer(client, charge)
@@ -108,9 +120,9 @@ def test_double_webhook_idempotent(client):
 
 # ── #11 : aucun secret dans les réponses ────────────────────────────
 
-def test_secret_jamais_expose(client):
-    """Ni le secret ni la charge brute ne doivent apparaître dans la réponse."""
-    charge = _charge()
+def test_secret_jamais_expose(client, reference_entreprise):
+    """Ni le secret ni la référence ne doivent apparaître dans la réponse."""
+    charge = _charge(reference=reference_entreprise)
     r = _envoyer(client, charge)
     corps = r.text
     assert SECRET_TEST not in corps
