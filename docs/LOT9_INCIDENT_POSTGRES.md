@@ -58,13 +58,20 @@ saturation disque globale. Le quota tmpfs utilisateur est de 3 Go avec 24 Mo uti
 
 Le `journalctl -u postgresql` ne contient que la redirection des traces vers
 `pgdata/log/` : il ne dit **pas** pourquoi `postgres` sort avec code 1.
-La cause est dans le fichier de log réel :
+La cause est dans le fichier de log réel. **Sous zsh, citer le chemin** (le
+wildcard non cité échoue avec `no matches found`) :
 
 ```bash
 sudo ls -lt /var/lib/pgsql/data/log/
-sudo tail -120 /var/lib/pgsql/data/log/postgresql-*.log
-sudo journalctl -u postgresql --since '2026-12-05 00:00' --no-pager | grep -i -E 'error|FATAL|PANIC|could not|invalid|corrupt'
+sudo tail -60 /var/lib/pgsql/data/log/postgresql-Sat.log
+sudo tail -60 /var/lib/pgsql/data/log/postgresql-Fri.log
 ```
+
+> Observation du 2026-12-05 00:17 : `sudo -u postgres /usr/bin/postgres -D
+> /var/lib/pgsql/data` démarre **sans message FATAL** (seule la redirection des
+> traces est affichée). Le moteur lui-même est donc sain : le problème vient du
+> `postmaster.pid` obsolète laissé par les SIGKILL ou de la séquence systemd.
+> Chercher en priorité `FATAL: lock file "postmaster.pid" already exists`.
 
 Rechercher notamment : `could not rename file "pg_replorigin"`, `invalid checkpoint`,
 `could not open file "pg_wal/..."`, `lock file "postmaster.pid" already exists`,
