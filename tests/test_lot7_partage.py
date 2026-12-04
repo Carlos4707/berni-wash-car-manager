@@ -12,12 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401, E402
-from test_lot6_cycle import (  # noqa: E402
-    _calculer,
+from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401
+from test_lot6_cycle import (
     _commission_prete,
-    _facture,
-    _ordre_remis,
     _regle_generale,
 )
 
@@ -33,10 +30,17 @@ def _payload(role: str, pourcentage: float) -> dict:
 # ── #6 : somme des parts ≠ 100 refusée ───────────────────────────────
 
 def test_somme_parts_invalide_refusee(client, contexte):
-    h, *_ = contexte
+    """Une configuration dont la somme ≠ 100 est refusée au partage."""
+    h, cli, prest, admin, veh = contexte
+    _regle_generale(client, h, taux=10)
+    _ordre, c = _commission_prete(client, h, cli, prest, veh, admin, regle_deja=True)
     r = client.post("/api/regles-partage-commission", headers=h,
                     json=_payload("Laveur", 70))
+    assert r.status_code == 201, r.text
+    r = client.post(f"/api/commissions/{c['id']}/partager", headers=h,
+                    json={"cle_idempotence": str(uuid.uuid4())})
     assert r.status_code == 422, r.text
+    assert "100" in r.json()["detail"]
 
 
 def test_somme_parts_egale_100_acceptee(client, contexte):

@@ -21,6 +21,7 @@ from server.api.employes import router as employes_router
 from server.api.facturation import router as facturation_router
 from server.api.ordres import router as ordres_router
 from server.api.paiements import router as paiements_router
+from server.api.partage import router as partage_router
 from server.api.saas import router as saas_router
 from server.config import settings
 from server.core.database import central_engine
@@ -29,6 +30,10 @@ from server.models.paiement_abonnement import (  # noqa: F401 — tables lot 7
     EvenementWebhook,
     PaiementAbonnement,
     ReconciliationAbonnement,
+)
+from server.models.partage_commission import (  # noqa: F401 — tables lot 7 tenant
+    PartCommission,
+    ReglePartageCommission,
 )
 from server.models.registre import (  # noqa: F401 — import pour create_all
     Abonnement,
@@ -96,6 +101,7 @@ app.include_router(facturation_router)
 app.include_router(caisse_router)
 app.include_router(commissions_router)
 app.include_router(paiements_router)
+app.include_router(partage_router)
 
 
 # ── Endpoint de santé ─────────────────────────────────────────────
