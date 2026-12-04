@@ -20,11 +20,8 @@ from server.models.paiement_abonnement import (  # noqa: F401
     ReconciliationAbonnement,
 )
 from server.models.registre import (
-    Abonnement,
-    CleEntreprise,
     Entreprise,
     Extension,
-    JournalActivation,
     Machine,
     Tenant,
 )
@@ -91,8 +88,18 @@ def test_extension_expiree_avertit_sans_revoquer(client):
             date_echeance=datetime.now(UTC) - timedelta(days=1),
             statut=StatutAbonnement.EXPIRE,
         ))
-        # Simuler une capacité insuffisante : forfait Basic = 1 machine,
-        # extension expirée = +0 ; une 2e machine ne peut pas être activée.
+        # L'extension expirée n'ajoute plus de capacité (Basic = 1).
+        # On simule une 2e machine déjà activée avant l'expiration.
+        tenant = db.query(Tenant).filter(
+            Tenant.entreprise_id == en.id,
+        ).first()
+        db.add(Machine(
+            entreprise_id=en.id,
+            tenant_id=tenant.id,
+            identifiant_installation=f"INSTALL-{suffix}-2",
+            empreinte_materielle=f"empreinte-{suffix}-2",
+            statut=StatutMachine.ACTIVE,
+        ))
         db.commit()
     finally:
         db.close()

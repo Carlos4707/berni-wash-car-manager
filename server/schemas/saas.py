@@ -96,6 +96,9 @@ class VerificationResponse(BaseModel):
     """Réponse à une vérification."""
     valide: bool
     message: str
+    avertissement: str | None = None
+    capacite_autorisee: int | None = None
+    machines_actives: int | None = None
     statut_machine: StatutMachine | None = None
     statut_abonnement: StatutAbonnement | None = None
     tenant_id: uuid.UUID | None = None

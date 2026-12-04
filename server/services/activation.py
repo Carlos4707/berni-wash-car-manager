@@ -490,9 +490,24 @@ def verifier_machine(
     )
     db.commit()
 
+    # Avertissement de capacité (DECISION_LOT7 §2) : une extension expirée
+    # peut laisser trop de machines actives. On avertit, sans jamais
+    # révoquer un poste déjà activé ni bloquer sa vérification.
+    capacite = _calculer_capacite_totale(db, entreprise.id, produit)
+    actives = _compter_machines_actives(db, entreprise.id, produit)
+    avertissement = None
+    if capacite > 0 and actives > capacite:
+        avertissement = (
+            f"Capacité dépassée : {actives} machines actives pour {capacite} "
+            "autorisées. Régularisez votre abonnement."
+        )
+
     return {
         "valide": True,
         "message": "Machine vérifiée avec succès.",
+        "avertissement": avertissement,
+        "capacite_autorisee": capacite,
+        "machines_actives": actives,
         "statut_machine": machine.statut,
         "statut_abonnement": abonnement.statut,
         "tenant_id": tenant.id if tenant else None,
