@@ -5,18 +5,17 @@ Tests — Lot 8 : devise configurable par entreprise (garanties 6 à 8).
 """
 
 import sys
-import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401, E402
-from test_lot6_cycle import (  # noqa: E402
+from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401
+from test_lot6_cycle import (
+    _calculer,
     _facture,
     _ordre_remis,
     _regle_generale,
 )
-from test_lot6_cycle import _calculer  # noqa: E402
 
 
 def test_devise_par_defaut_bif(client, contexte):

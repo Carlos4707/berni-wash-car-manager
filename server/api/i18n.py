@@ -6,11 +6,12 @@ et des métadonnées publiques.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, field_validator
 from sqlalchemy.orm import Session
 
 from server.api.deps import exiger_permission, get_current_employe
 from server.i18n.catalogues import LANGUES, keys, meta
-from server.models.localisation import PreferenceLangue
+from server.models.localisation import DeviseEntreprise, PreferenceLangue
 from server.models.registre import Tenant
 from server.models.tenant_base import Employe
 from server.schemas.i18n import (
@@ -21,6 +22,18 @@ from server.schemas.i18n import (
 
 router = APIRouter(prefix="/api", tags=["Lot 8 — Internationalisation"])
 Auth = tuple[Employe, Session, Tenant]
+
+
+class DeviseUpdate(BaseModel):
+    devise: str
+
+    @field_validator("devise")
+    @classmethod
+    def _iso(cls, valeur: str) -> str:
+        code = valeur.strip().upper()
+        if len(code) != 3 or not code.isalpha():
+            raise ValueError("La devise doit être un code ISO à 3 lettres.")
+        return code
 
 
 @router.get("/i18n/catalogue/{langue}", response_model=CatalogueResponse)
@@ -49,7 +62,7 @@ def lire_catalogue(langue: str, auth: Auth = Depends(get_current_employe)):
 def enregistrer_preferences(payload: PreferenceLangueCreate, auth: Auth = Depends(get_current_employe)):
     """Enregistre les trois langues d'un employé (interface, notifications, documents)."""
     emp, tdb, _ = auth
-    exiger_permission(tdb, emp, "employes:update")
+    exiger_permission(tdb, emp, "langues:configure")
     existante = tdb.query(PreferenceLangue).filter(
         PreferenceLangue.employe_id == payload.employe_id,
     ).first()
@@ -69,8 +82,35 @@ def enregistrer_preferences(payload: PreferenceLangueCreate, auth: Auth = Depend
 def lire_preferences(auth: Auth = Depends(get_current_employe)):
     """Liste des préférences du tenant courant (isolation garantie par la session)."""
     emp, tdb, _ = auth
-    exiger_permission(tdb, emp, "employes:read")
+    exiger_permission(tdb, emp, "langues:read")
     return [
         PreferenceLangueResponse.model_validate(p)
         for p in tdb.query(PreferenceLangue).all()
     ]
+
+
+@router.get("/devise-entreprise")
+def lire_devise(auth: Auth = Depends(get_current_employe)):
+    """Devise principale de l'entreprise (BIF par défaut)."""
+    emp, tdb, _ = auth
+    exiger_permission(tdb, emp, "devise:read")
+    ligne = tdb.query(DeviseEntreprise).first()
+    return {"devise": ligne.devise if ligne else "BIF"}
+
+
+@router.put("/devise-entreprise")
+def configurer_devise(payload: DeviseUpdate, auth: Auth = Depends(get_current_employe)):
+    """
+    Configure la devise de l'entreprise. Aucune opération existante
+    n'est convertie ni réécrite (CDC V3 §7.6).
+    """
+    emp, tdb, _ = auth
+    exiger_permission(tdb, emp, "devise:configure")
+    ligne = tdb.query(DeviseEntreprise).first()
+    if ligne is None:
+        ligne = DeviseEntreprise(devise=payload.devise)
+        tdb.add(ligne)
+    else:
+        ligne.devise = payload.devise
+    tdb.flush()
+    return {"devise": ligne.devise}
