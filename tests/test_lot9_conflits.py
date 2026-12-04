@@ -134,10 +134,8 @@ def test_operation_financiere_sans_permission_est_rejetee(contexte_conflit, clie
 def test_decision_conflit_tracee_dans_audit(contexte_conflit, client):
     """POST /api/sync/conflit/{id} tracé dans JournalAudit, admin uniquement."""
     headers_admin, _, machine_id, tenant_id = contexte_conflit
-    _operation(client, headers_admin, machine_id, tenant_id)
-    # Un conflit est créé via une empreinte divergente sur la même clé : 409.
-    # Le registre expose la décision via la route dédiée (à implémenter).
-    identifiant = str(uuid.uuid4())
+    pousse = _operation(client, headers_admin, machine_id, tenant_id)
+    identifiant = pousse.json()["resultats"][0]["operation_id"]
     reponse = client.post(
         f"/api/sync/conflit/{identifiant}",
         headers=headers_admin,

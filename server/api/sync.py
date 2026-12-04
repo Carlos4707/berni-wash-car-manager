@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from server.api.deps import get_current_employe
+from server.api.deps import exiger_permission, get_current_employe
 from server.models.registre import Tenant
 from server.models.synchronisation import (
     DeviceState,
@@ -25,12 +25,14 @@ from server.models.synchronisation import (
 from server.models.tenant_base import Employe
 from server.schemas.sync import (
     CheckpointEntree,
+    DecisionConflitEntree,
     EtatReponse,
     PullReponse,
     PushEntree,
     PushReponse,
     ResultatOperation,
 )
+from server.services.finance import journaliser, transaction
 from server.services.synchronisation import (
     date_expiration_autorisation,
     enregistrer_checkpoint,
@@ -157,3 +159,39 @@ def etat(
         ),
         avertissement=device.avertissement if device else None,
     )
+
+
+@router.post("/conflit/{operation_id}", status_code=status.HTTP_200_OK)
+def decider_conflit(
+    operation_id: uuid.UUID,
+    entree: DecisionConflitEntree,
+    auth: Auth = Depends(get_current_employe),
+) -> dict:
+    """Trace une décision de résolution sans jamais écraser une valeur locale."""
+    employe, tdb, _ = auth
+    exiger_permission(tdb, employe, "sync:conflict")
+    operation = tdb.scalar(
+        select(SyncOperation).where(
+            SyncOperation.cle_idempotence == str(operation_id),
+        )
+    )
+    if operation is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Conflit introuvable",
+        )
+    operation.etat = EtatOperationSync.REJETE if entree.decision == "ABANDONNER" else EtatOperationSync.EN_ATTENTE
+    operation.decision_conflit = entree.decision
+    operation.date_decision = datetime.now(UTC)
+    operation.motif_conflit = entree.motif
+    journaliser(
+        tdb,
+        employe_id=employe.id,
+        action="SYNC_CONFLIT_DECISION",
+        objet=str(operation_id),
+        valeur_apres=entree.decision,
+        motif=entree.motif,
+        resultat="SUCCES",
+        correlation_id=str(operation_id),
+    )
+    transaction(tdb, "sync_conflit_decision")
+    return {"operation_id": str(operation_id), "decision": entree.decision}

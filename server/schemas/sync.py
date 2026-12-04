@@ -74,6 +74,13 @@ class CheckpointEntree(BaseModel):
     nombre_operations: int = Field(default=0, ge=0)
 
 
+class DecisionConflitEntree(BaseModel):
+    """Décision utilisateur sur un conflit (D2.1, jamais de fusion silencieuse)."""
+
+    decision: str = Field(pattern="^(ACCEPTER_REJOUER|ABANDONNER)$")
+    motif: str = Field(min_length=3, max_length=500)
+
+
 class EtatReponse(BaseModel):
     machine_id: uuid.UUID
     statut: str
