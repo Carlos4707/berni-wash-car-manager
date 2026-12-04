@@ -137,7 +137,10 @@ DDL: dict[str, str] = {
         CREATE TABLE IF NOT EXISTS device_state_local (
             device_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL,
             installation_id TEXT, derniere_sync_at TEXT,
-            dernier_contact_serveur_at TEXT, schema_version_local INTEGER NOT NULL,
+            dernier_contact_serveur_at TEXT,
+            -- D2.2 : date de la dernière vérification serveur réussie,
+            -- base du calcul d'expiration (120 h).
+            derniere_verification TEXT, schema_version_local INTEGER NOT NULL,
             compatibilite_schema_serveur TEXT, statut TEXT NOT NULL,
             date_expiration_autorisation TEXT
         )
