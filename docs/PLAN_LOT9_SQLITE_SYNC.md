@@ -183,6 +183,7 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | RED tranche 4 | `.venv/bin/python -m pytest tests/test_lot9_hors_ligne.py -q` | *à remplir* |
 | GREEN tranche 4 | idem | *à remplir* |
 | Suite complète après tranche 1 | `.venv/bin/python -m pytest -q --tb=short` | **170 passed, 5 warnings en 410,20 s (2026-12-04, exit 0)** — 156 baseline + 14 nouveaux, aucune régression |
+| Suite complète après tranche 2 | `.venv/bin/python -m pytest -q --tb=short` | **181 passed, 5 warnings en 488,37 s (2026-12-04, exit 0)** — 170 + 11 nouveaux, aucune régression |
 | Lint (après tranche 1) | `.venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 
 Checkpoints Git (tranche 1, sur `master`) :
