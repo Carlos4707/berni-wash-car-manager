@@ -56,34 +56,39 @@ def creer_operation(
     }
 
 
+INSERT_OPERATION_SQL = """
+    INSERT INTO sync_operations (
+        operation_id, cle_idempotence, tenant_id, device_id,
+        actor_user_id, entity_type, entity_id, operation_type,
+        payload_json, empreinte_request, base_version, version_payload,
+        created_at_utc, etat
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+"""
+
+
+def _parametres(operation: dict[str, Any]) -> tuple[Any, ...]:
+    """Paramètres SQL d'une opération, payload sérialisé de façon stable."""
+    return (
+        operation["operation_id"],
+        operation["cle_idempotence"],
+        operation["tenant_id"],
+        operation["device_id"],
+        operation["actor_user_id"],
+        operation["entity_type"],
+        operation["entity_id"],
+        operation["operation_type"],
+        json.dumps(operation["payload"], sort_keys=True),
+        operation["empreinte_request"],
+        operation["base_version"],
+        operation["version_payload"],
+        operation["created_at_utc"],
+        operation["etat"],
+    )
+
+
 def inscrire_operation(base: Any, operation: dict[str, Any]) -> None:
     """Insère l'opération dans la file d'attente (UNIQUE sur la clé)."""
-    base.connexion.execute(
-        """
-        INSERT INTO sync_operations (
-            operation_id, cle_idempotence, tenant_id, device_id,
-            actor_user_id, entity_type, entity_id, operation_type,
-            payload_json, empreinte_request, base_version, version_payload,
-            created_at_utc, etat
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            operation["operation_id"],
-            operation["cle_idempotence"],
-            operation["tenant_id"],
-            operation["device_id"],
-            operation["actor_user_id"],
-            operation["entity_type"],
-            operation["entity_id"],
-            operation["operation_type"],
-            json.dumps(operation["payload"], sort_keys=True),
-            operation["empreinte_request"],
-            operation["base_version"],
-            operation["version_payload"],
-            operation["created_at_utc"],
-            operation["etat"],
-        ),
-    )
+    base.connexion.execute(INSERT_OPERATION_SQL, _parametres(operation))
     base.connexion.commit()
 
 
@@ -97,32 +102,7 @@ def enregistrer_action(
     try:
         action_metier(connexion)
         # INSERT sans commit : le commit global recouvre les deux opérations.
-        connexion.execute(
-            """
-            INSERT INTO sync_operations (
-                operation_id, cle_idempotence, tenant_id, device_id,
-                actor_user_id, entity_type, entity_id, operation_type,
-                payload_json, empreinte_request, base_version, version_payload,
-                created_at_utc, etat
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                operation["operation_id"],
-                operation["cle_idempotence"],
-                operation["tenant_id"],
-                operation["device_id"],
-                operation["actor_user_id"],
-                operation["entity_type"],
-                operation["entity_id"],
-                operation["operation_type"],
-                json.dumps(operation["payload"], sort_keys=True),
-                operation["empreinte_request"],
-                operation["base_version"],
-                operation["version_payload"],
-                operation["created_at_utc"],
-                operation["etat"],
-            ),
-        )
+        connexion.execute(INSERT_OPERATION_SQL, _parametres(operation))
         connexion.commit()
     except Exception:
         connexion.rollback()

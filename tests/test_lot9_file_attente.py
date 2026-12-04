@@ -121,6 +121,44 @@ def test_unicite_cle_idempotence_locale(base_locale):
         inscrire_operation(base_locale, op)
 
 
+def test_atomicite_action_metier_et_outbox_sur_crash(base_locale):
+    """§4.4 : si l'action métier échoue, aucune ligne outbox n'est laissée."""
+    from client.local.operations import (
+        creer_operation,
+        enregistrer_action,
+        lire_operations,
+    )
+
+    op = creer_operation(
+        base_locale,
+        tenant_id=uuid.uuid4(),
+        device_id=uuid.uuid4(),
+        actor_user_id=uuid.uuid4(),
+        entity_type="ordre",
+        entity_id=uuid.uuid4(),
+        operation_type="CREER_ORDRE",
+        payload={"numero_ordre": "ORD-ATOMIQUE"},
+    )
+
+    def action_qui_echoue(connexion):
+        connexion.execute(
+            "INSERT INTO ordres (id, horodatage, numero_ordre, etat, donnees) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (str(op["entity_id"]), op["created_at_utc"], "ORD-ATOMIQUE", "ARRIVE", "{}"),
+        )
+        msg = "panne simulée avant commit"
+        raise RuntimeError(msg)
+
+    with pytest.raises(RuntimeError, match="panne simulée"):
+        enregistrer_action(base_locale, op, action_qui_echoue)
+
+    assert lire_operations(base_locale, etat="pending") == []
+    lignes = base_locale.connexion.execute(
+        "SELECT * FROM ordres WHERE numero_ordre = ?", ("ORD-ATOMIQUE",)
+    ).fetchall()
+    assert lignes == []
+
+
 def test_etat_initial_pending_et_horodatage_utc(base_locale):
     """Nouvelle opération = pending, horodatage UTC et version de payload 1."""
     from client.local.operations import creer_operation
