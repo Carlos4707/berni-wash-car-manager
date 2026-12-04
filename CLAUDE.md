@@ -10,7 +10,7 @@
 - **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
 - **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
 - **Dernier checkpoint validé :** lot 8 finalisé (internationalisation et mises à jour).
-  - **156 tests PASS** (baseline lot 9 réelle : `156 passed, 5 warnings en 436,93 s`), `ruff check` clean (dernière vérification : 2026-12-04).
+  - **170 tests PASS** (après tranche 1 lot 9 : `170 passed, 5 warnings en 410,20 s`, baseline 156 + 14 nouveaux), `ruff check` clean (dernière vérification : 2026-12-04).
   - Branche de travail : `master`.
 - **Lot 9 — décisions gelées le 2026-12-04** (`docs/DECISION_LOT9.md`, signé éditeur) :
   D2.1 = A (serveur autorité sur le financier, jamais « dernier gagne ») ;
