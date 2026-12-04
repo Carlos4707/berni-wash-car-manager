@@ -175,8 +175,9 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | RED tranche 1 | `.venv/bin/python -m pytest tests/test_lot9_modele_local.py tests/test_lot9_file_attente.py -q --tb=short` | **7 failed, 6 errors** — `ModuleNotFoundError: No module named 'client.local'` (implémentation absente, cause intentionnelle) |
 | GREEN tranche 1 | idem | **13 passed** (schéma réduit, WAL/FK, 120 h, UUID stable, empreinte conforme lot 5, durabilité après réouverture, UNIQUE local, état pending/UTC) |
 | Refactor tranche 1 | idem + test atomicité | **14 passed** — aucun INSERT outbox orphelin si l'action métier échoue (rollback dans la même transaction) |
-| RED tranche 2 | `.venv/bin/python -m pytest tests/test_lot9_api_sync.py -q` | *à remplir* |
-| GREEN tranche 2 | idem | *à remplir* |
+| RED tranche 2 | `.venv/bin/python -m pytest tests/test_lot9_api_sync.py -q --tb=short` | **9 failed, 2 passed** — `ModuleNotFoundError: server.models.synchronisation` puis 404 sur toutes les routes `/api/sync/*` |
+| GREEN tranche 2 | idem | **11 passed** — tables tenant, état poste, push APPLIQUE, rejeu DOUBLON, clé+empreinte divergente → 409, pull paginé + checkpoint, isolation tenants, /etat sans secret, JWT requis, cache i18n hashé |
+| Refactor tranche 2 | idem | **11 passed** — `entity_id` réel renvoyé par le pull (au lieu d'un UUID aléatoire) |
 | RED tranche 3 | `.venv/bin/python -m pytest tests/test_lot9_conflits.py -q` | *à remplir (si D2.1)* |
 | GREEN tranche 3 | idem | *à remplir* |
 | RED tranche 4 | `.venv/bin/python -m pytest tests/test_lot9_hors_ligne.py -q` | *à remplir* |
@@ -190,6 +191,11 @@ Checkpoints Git (tranche 1, sur `master`) :
 - `b3a1c22 feat(lot9): schema SQLite local reduit et file d'attente durable (GREEN 13 tests)`
 - `2eb6126 refactor(lot9): dedupe insertion outbox et ajoute test atomicite (14 tests)`
 
-Checkpoints restants : tranche 2 (RED/GREEN/refactor) → tranche 3 (conflits, D2.1 validée) → tranche 4 (hors ligne/120 h) → `docs(lot9): final proof`.
+Tranche 2 (sur `master`) :
+- `f55955c test(lot9):RED reproducer routes sync, idempotence et isolation tenant (404)`
+- `f3cd455 feat(lot9): modeles sync tenant, routes push/pull/checkpoint/etat idempotents (GREEN 11 tests)`
+- `207a41b refactor(lot9): pull renvoie l'entity_id reel de l'operation appliquee`
+
+Checkpoints restants : tranche 3 (conflits, D2.1 validée) → tranche 4 (hors ligne/120 h) → `docs(lot9): final proof`.
 
 > Ce lot ne doit pas être annoncé livré tant que la section 2 n'est pas cochée par l'éditeur et que la section 9 n'est pas remplie avec des commandes réellement exécutées. GUI PySide6 = lot 11.
