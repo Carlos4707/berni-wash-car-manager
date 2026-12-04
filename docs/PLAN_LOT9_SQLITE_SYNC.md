@@ -184,7 +184,9 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | RED tranche 4 (partiel) | `.venv/bin/python -m pytest tests/test_lot9_hors_ligne.py::test_creation_ordre_hors_ligne_dans_file tests/test_lot9_hors_ligne.py::test_expiration_120h_et_pas_illimitee -q` | **2 passed** — garanties déjà couvertes par les tranches 1-2 (file locale, 120 h) |
 | RED tranche 4 (reste) | idem, fichier complet | **3 failed, 3 passed** — échecs sur `client.protocole` absent et `device_state_local.derniere_verification` manquante (RED intentionnel) ; 2 erreurs additionnelles dues à PostgreSQL en récupération après redémarrage |
 | GREEN tranche 4 | idem, fichier complet (séquentiel, PG rétabli) | **6 passed** — ordre hors ligne en file, expiration 120 h, `device_state_local.derniere_verification`, `ORDRE_RECONNEXION = (verify, push, pull)`, poste révoqué détecté sans effacement de la file |
-| Suite complète après tranche 4 | `.venv/bin/python -m pytest -q --tb=short` | **NON VALIDÉE** — relancée mais PostgreSQL est retombé pendant l'exécution : `1 failed, 29 passed, 241 errors` (erreurs de connexion `psycopg.OperationalError`, pas des assertions). À rejouer quand le serveur est stable ; ne pas annoncer 187 passed sans cette preuve. |
+| Suite complète après tranche 4 | `.venv/bin/python -m pytest -q --tb=short` | **NON VALIDÉE** — PostgreSQL retombé pendant l'exécution : `1 failed, 29 passed, 241 errors` (erreurs de connexion `psycopg.OperationalError`, pas des assertions). Voir `docs/LOT9_INCIDENT_POSTGRES.md`. À rejouer quand le serveur est stable ; ne pas annoncer 187 passed sans cette preuve. |
+| Sous-ensemble client-only (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot9_modele_local.py tests/test_lot9_file_attente.py tests/test_lot9_hors_ligne.py -q` | **19 passed en 6,25 s** — tranches 1 et 4 sans PostgreSQL ; plus d'erreurs de teardown après séparation de `tests/test_lot9_reconnexion_pg.py` |
+| Lint complet (2026-12-05) | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** — `RUFF_CACHE_DIR` contourne l'erreur « No space left on device » du cache dans le projet |
 | Suite complète après tranche 1 | `.venv/bin/python -m pytest -q --tb=short` | **170 passed, 5 warnings en 410,20 s (2026-12-04, exit 0)** — 156 baseline + 14 nouveaux, aucune régression |
 | Suite complète après tranche 2 | `.venv/bin/python -m pytest -q --tb=short` | **181 passed, 5 warnings en 488,37 s (2026-12-04, exit 0)** — 170 + 11 nouveaux, aucune régression |
 | Lint (après tranche 1) | `.venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
@@ -208,7 +210,10 @@ Tranche 4 (sur `master`) :
 - `2414a25 test(lot9): reproducer tranche 4 hors ligne et 120h (RED partiel - protocole absent)`
 - `9366e57 feat(lot9): protocole reconnexion verify-push-pull et expiration 120h (GREEN tranche 4)`
 
-Checkpoints restants : suite complète stable (PostgreSQL) → `docs(lot9): final proof`.
+Correctif 2026-12-05 :
+- `9b07e77 fix(lot9): tests hors ligne autonomes et diagnostic incident PostgreSQL`
+
+Checkpoints restants : rétablissement PostgreSQL (voir `docs/LOT9_INCIDENT_POSTGRES.md`) → suite complète 187 passed → `docs(lot9): final proof`.
 
 > **Incident environnement 2026-12-04 :** `git add` échoue avec « impossible d'écrire le
 > nouveau fichier d'index » (lock persistant suspecté). Contournement utilisé pour
