@@ -14,7 +14,7 @@ Backend de gestion pour centres de lavage automobile, developed by BERNIWEGI TEC
 [![SQLAlchemy](https://img.shields.io/badge/ORM-SQLAlchemy-D71F00)](https://www.sqlalchemy.org/)
 [![Alembic](https://img.shields.io/badge/Migrations-Alembic-6BA81E)](https://alembic.sqlalchemy.org/)
 
-[Présentation](#présentation) · [Architecture](#architecture) · [Fonctionnalités](#fonctionnalités) · [Installation](#installation) · [État du développement](#état-du-développement) · [Feuille de route](#feuille-de-route)
+[Présentation](#1.Présentation)  [Architecture](2.Architecture)  [Fonctionnalités](#3.Fonctionnalités)  [Installation](#4.Installation)  [État du développement](5.Etat-du-développement)  [Feuille de route](#6.Feuille-de-route)
 
 ## Présentation
 
