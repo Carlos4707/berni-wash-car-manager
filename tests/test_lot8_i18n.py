@@ -6,15 +6,13 @@ Tests — Lot 8 : catalogues de traduction et préférences par employé
 """
 
 import sys
-import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401, E402
+from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401
 
-from server.i18n.catalogues import LANGUES, traduire  # noqa: E402
-
+from server.i18n.catalogues import LANGUES, traduire
 
 # ── #1 : les 4 catalogues existent ──────────────────────────────────
 

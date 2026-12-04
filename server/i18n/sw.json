@@ -1,0 +1,13 @@
+{
+  "meta": {"langue": "sw", "nom": "Kiswahili", "revue": false},
+  "messages": {
+    "bienvenue": "Karibu",
+    "bonjour_nom": "Habari {nom}",
+    "lavage": "Kuosha gari",
+    "facture": "Ankara",
+    "commission": "Kamati",
+    "paiement": "Malipo",
+    "langue_interface": "Lugha ya kiolesura",
+    "devise": "Sarafu"
+  }
+}

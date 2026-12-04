@@ -1,0 +1,13 @@
+{
+  "meta": {"langue": "rn", "nom": "Ikirundi", "revue": false},
+  "messages": {
+    "bienvenue": "Murakaza neza",
+    "bonjour_nom": "Muraho {nom}",
+    "lavage": "Guhindura imodoka",
+    "facture": "Inyandiko y'ubwishyu",
+    "commission": "Ikigabane",
+    "paiement": "Kwishura",
+    "langue_interface": "Ururimi rw'iboneza",
+    "devise": "Ifaranga"
+  }
+}

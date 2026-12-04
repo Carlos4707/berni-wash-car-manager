@@ -1,0 +1,13 @@
+{
+  "meta": {"langue": "en", "nom": "English", "revue": false},
+  "messages": {
+    "bienvenue": "Welcome",
+    "bonjour_nom": "Hello {nom}",
+    "lavage": "Car wash",
+    "facture": "Invoice",
+    "commission": "Commission",
+    "paiement": "Payment",
+    "langue_interface": "Interface language",
+    "devise": "Currency"
+  }
+}
