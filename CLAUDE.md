@@ -8,8 +8,8 @@
 - **Produit :** Berni-Wash Car Manager — plateforme SaaS de gestion de centres de lavage automobile.
 - **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
 - **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
-- **Dernier checkpoint validé :** lot 6 finalisé (commissions + rapport minimal).
-  - **120 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-04).
+- **Dernier checkpoint validé :** lot 7 finalisé (abonnements, paiements, partage).
+  - **133 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-04).
   - Branche de travail : `master`.
 
 ### Avancement par lots
@@ -23,8 +23,8 @@
 | 4 | Ordres, affectations, états, remise | Implémenté |
 | 5 | Facturation, caisse, finances | Implémenté (commissions exclues) |
 | 6 | Commissions + rapport minimal | **Implémenté (120 tests)** |
-| 7 | Abonnements, extensions, paiements avancés (AvadaPay…) | **À faire (prochain)** |
-| 8 | Internationalisation (devises configurables, 4 langues) | À faire |
+| 7 | Abonnements, extensions, paiements (AvadaPay), partage commissions | **Implémenté (133 tests)** |
+| 8 | Internationalisation (devises configurables, 4 langues) | **À faire (prochain)** |
 | 9 | SQLite locale et synchronisation | À faire |
 | 10 | Assistance, supervision, sauvegardes | À faire |
 | 11 | Recette finale et distributions Windows/Linux | À faire |
@@ -38,7 +38,8 @@
   - États : `CALCULEE` → `A_APPROUVER` → `APPROUVEE` → `PAYEE`, plus `ANNULEE`/`AJUSTEE` avec motif.
 - **Devise par défaut :** BIF, configurable par entreprise (CDC §7.6).
 - **Règle d'or financière :** jamais d'addition de devises différentes sans conversion explicite et datée. Toute opération porte la devise de sa facture/session.
-- **Moyens de paiement modélisés :** `ESPECES`, `MOBILE_MONEY`, `CARTE`, `VIREMENT`. Prestataire à intégrer au lot 7 (AvadaPay recommandé).
+- **Moyens de paiement modélisés :** `ESPECES`, `MOBILE_MONEY`, `CARTE`, `VIREMENT`. Prestataire retenu : **AvadaPay** (lot 7), webhooks HMAC vérifiés, secrets en `.env`. Voir `docs/DECISION_LOT7.md`.
+- **Lot 7 (gelé) :** extension expirée avec trop de machines → **avertissement seulement**, jamais de révocation automatique ; partage des commissions **par rôle/tâche** (somme = 100), sans modifier la commission figée du lot 6.
 - **Facture validée = immuable.** Corrections uniquement par avoir. Aucun endpoint DELETE.
 - **Un lavage réalisé n'est pas une recette encaissée** : facture créée en `BROUILLON`, validation explicite séparée.
 - **Multi-tenant :** chaque entreprise a sa propre base PostgreSQL (`tenant_*`). Isolation stricte, contrôlée côté serveur.
@@ -78,6 +79,8 @@
 - `generer_numero` : la contrainte d'unicité en base est l'arbitre final ; sous concurrence extrême un collision donne encore un 500 (séquence PostgreSQL recommandée).
 - Les fixtures de tests nettoient les tables mais **pas** les bases `tenant_*` résiduelles : nettoyage manuel périodique en dev (le 2026-12-04 : ~1000 bases supprimées ; `DROP DATABASE ... WITH (FORCE)` par lot).
 - Le nettoyage des tables `tenant_*` doit utiliser `TRUNCATE ... CASCADE` : un `DELETE` ordonné casse sur les FK `factures → ordres` (corrigé dans `tests/lot6_fixtures.py`).
+- `Settings.__repr__` masque les secrets : ne jamais restaurer un `repr` Pydantic par défaut (une traceback de test les avait exposés le 2026-12-04).
+- AvadaPay n'est pas connecté en production : les tests injectent un secret de test par `monkeypatch` ; la vraie intégration se fera en sandbox après validation de l'éditeur.
 - Ne pas exécuter les tests sur une base contenant des données réelles.
 
 ## 6. Arborescence utile
@@ -90,13 +93,15 @@ docs/
   DECISION_COMMISSION.md         # décision gelée lot 6
   PLAN_LOT5_FINANCES.md          # modèle de preuve TDD
   PLAN_LOT6_COMMISSIONS.md       # plan + preuve TDD lot 6
+  DECISION_LOT7.md               # décisions gelées lot 7
+  PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md  # plan + preuve TDD lot 7
 server/
-  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, commissions, deps
-  models/     # registre, tenant_base, finance (lot 5), commission (lot 6)
-  schemas/    # commission.py (lot 6)
-  services/   # finance.py, commission.py, provisioning, activation
-tests/        # test_lot1..6 + lot6_fixtures.py + test_corrections_avant_lot6
-scripts/      # migrer_tenants.py, verifier.sh (si présent)
+  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, commissions, paiements, partage, deps
+  models/     # registre, tenant_base, finance (lot 5), commission (lot 6), paiement_abonnement (lot 7), partage_commission (lot 7)
+  schemas/    # commission.py (lot 6), saas.py
+  services/   # finance.py, commission.py, paiement_abonnement.py, partage_commission.py, provisioning, activation
+tests/        # test_lot1..7 + lot6_fixtures.py + test_corrections_avant_lot6
+scripts/      # migrer_tenants.py, empecher_veille.sh
 ```
 
 ## 7. Démarrage rapide

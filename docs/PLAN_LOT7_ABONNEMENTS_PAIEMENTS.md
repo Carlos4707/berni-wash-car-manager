@@ -1,8 +1,8 @@
 # Lot 7 — Abonnements, extensions et paiements : plan et preuve TDD
 
-> Statut : PLAN + DÉCISIONS GELÉES — en cours d'implémentation.
+> Statut : LOT 7 IMPLÉMENTÉ ET TESTÉ — 133 tests PASS, ruff clean (2026-12-04).
 > Décisions : [DECISION_LOT7.md](DECISION_LOT7.md).
-> Ce document reçoit la preuve RED/GREEN au fur et à mesure. Aucune ligne n'est inventée.
+> La preuve RED/GREEN ci-dessous correspond à des commandes réellement exécutées.
 
 ## Périmètre
 
@@ -131,4 +131,33 @@ Nouveau fichier `server/services/partage_commission.py`.
 
 ## Preuve RED / GREEN
 
-*(à remplir avec des commandes réellement exécutées)*
+| Étape | Commande | Résultat |
+|---|---|---|
+| Baseline avant lot 7 | `.venv/bin/python -m pytest -q --tb=short` | **120 passed** (2026-12-04, après nettoyage des 117 bases `tenant_*` résiduelles) |
+| Lint baseline | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** |
+| RED webhook | `.venv/bin/python -m pytest tests/test_lot7_webhook.py -q` | **2 failed, 1 passed** — 404 sur `POST /api/saas/webhooks/avadapay` |
+| GREEN webhook | même commande après implémentation | **3 passed** — signature HMAC, idempotence, secret jamais exposé |
+| RED paiements | `.venv/bin/python -m pytest tests/test_lot7_paiements.py -q` | **4 failed** — 404 sur paiements, renouvellement-auto, réconciliation |
+| GREEN paiements | même commande après implémentation | **4 passed** — paiement en attente ne renouvelle pas, échéances indépendantes, devises séparées, consentement exigé |
+| RED partage | `.venv/bin/python -m pytest tests/test_lot7_partage.py -q` | **4 failed** — 404 sur `/api/regles-partage-commission` |
+| GREEN partage | même commande après implémentation | **4 passed** — somme=100, montant et devise conservés, défaut lot 6 inchangé |
+| RED capacité | `.venv/bin/python -m pytest tests/test_lot7_capacite_securite.py -q` | **1 failed, 1 passed** — aucun avertissement de capacité |
+| GREEN capacité | même commande après implémentation | **2 passed** — avertissement sans révocation, JWT requis |
+| Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | **133 passed, 5 warnings en 431 s** (2026-12-04) |
+| Lint final | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** |
+
+Checkpoints Git sur `master` (lot 7) :
+- `93f637b docs(lot7): freeze decisions and TDD plan for subscriptions and payments`
+- `611b360 test(lot7): add webhook RED reproducer and mask secrets in settings repr`
+- `4f71b60 feat(lot7): AvadaPay webhook with HMAC verification and idempotency (GREEN)`
+- `bb5c5fc test(lot7): payment, renewal and reconciliation RED reproducers`
+- `b3f333f feat(lot7): manual payments, independent renewal and reconciliation (GREEN)`
+- `2e435a6 test(lot7): commission sharing RED reproducers (role/task rules)`
+- `a135aa4 feat(lot7): role/task commission sharing, additive and currency-safe (GREEN)`
+- `a573a16 test(lot7): capacity warning and JWT RED reproducers`
+- `2a34aab feat(lot7): capacity warning on expired extension without revoking machines (GREEN)`
+
+Note de sécurité : avant le correctif de `Settings.__repr__`, une traceback de test
+avait exposé des secrets réels. Le fichier de sortie concerné a été assaini et les
+secrets doivent être fait tourner par l'éditeur. Les tests n'utilisent que des secrets
+de test injectés par `monkeypatch`.

@@ -3,7 +3,7 @@
 Backend de gestion pour centres de lavage automobile, developed by BERNIWEGI TECHNOLOGY.
 
 > **Projet en cours de développement — ne pas utiliser en production.**
-> L'API FastAPI et les lots 1 à 6 sont implémentés et testés. L'application graphique,
+> L'API FastAPI et les lots 1 à 7 sont implémentés et testés. L'application graphique,
 > les rapports avancés, les notifications, le mode hors ligne et l'internationalisation
 > ne sont pas encore livrés. Voir [État du développement](#état-du-développement).
 
@@ -26,7 +26,7 @@ Le projet est conçu comme une plateforme SaaS multi-entreprises : chaque entrep
 dispose de sa propre base PostgreSQL et plusieurs postes peuvent travailler sur les
 mêmes données. L'accès et les permissions sont contrôlés côté serveur.
 
-À ce stade, le dépôt contient l'API et les règles métier correspondant aux lots 1 à 6.
+À ce stade, le dépôt contient l'API et les règles métier correspondant aux lots 1 à 7.
 Le client desktop et le mode hors ligne ne sont pas encore implémentés.
 
 ## Pourquoi ce projet
@@ -124,15 +124,21 @@ base TTC après remise d'un ordre remis, cycle
 `CALCULEE → A_APPROUVER → APPROUVEE → PAYEE`, annulation et ajustement avec motif,
 idempotence, journalisation, contrôle de devise et rapport minimal par laveur.
 
-La base de calcul a été validée par l'éditeur : voir
-[DECISION_COMMISSION.md](docs/DECISION_COMMISSION.md).
-Le partage d'une commission entre plusieurs laveurs et le paiement effectif relèvent
-du lot 7.
+Le lot 7 ajoute les paiements d'abonnement : webhooks AvadaPay signés en HMAC et
+idempotents, paiements manuels, renouvellement indépendant par achat, consentement
+explicite pour l'automatique, réconciliation par devise, avertissement en cas de
+capacité dépassée (sans révocation de poste) et partage des commissions par rôle/tâche.
+
+Les bases de calcul et les règles ont été validées par l'éditeur : voir
+[DECISION_COMMISSION.md](docs/DECISION_COMMISSION.md) et
+[DECISION_LOT7.md](docs/DECISION_LOT7.md).
+AvadaPay n'est pas connecté en production : les tests utilisent un secret injecté,
+aucun appel réel n'est effectué.
 
 ### Pas encore livré
 
 - Rapports financiers avancés et statistiques détaillées.
-- Partage/pro-rata des commissions entre laveurs.
+- Intégration AvadaPay en environnement sandbox avec de vraies clés.
 - Notifications aux clients.
 - Application desktop PySide6.
 - Base SQLite locale, synchronisation et mode hors ligne.
@@ -200,16 +206,18 @@ ultérieures.
 berni-wash-car-manager/
 ├── server/
 │   ├── api/        # saas, employes, clients, catalogue, ordres,
-│   │               # facturation, caisse, commissions, deps
+│   │               # facturation, caisse, commissions, paiements, partage, deps
 │   ├── core/       # database, tenant_db, security
-│   ├── models/     # registre, tenant_base, finance, commission
-│   ├── schemas/    # ordre, facturation, caisse, commission
-│   ├── services/   # provisioning, activation, finance, commission
+│   ├── models/     # registre, tenant_base, finance, commission,
+│   │               # paiement_abonnement, partage_commission
+│   ├── schemas/    # ordre, facturation, caisse, commission, saas
+│   ├── services/   # provisioning, activation, finance, commission,
+│   │               # paiement_abonnement, partage_commission
 │   ├── config.py
 │   └── main.py
 ├── alembic/        # migrations
 ├── docs/           # cahier des charges, décisions, preuves TDD
-├── scripts/        # scripts d'administration
+├── scripts/        # migrer_tenants.py, empecher_veille.sh
 ├── tests/          # tests automatisés
 ├── client/         # futur client desktop
 ├── shared/
@@ -232,20 +240,21 @@ Le projet avance par lots.
 | 4 | Ordres, affectations, états, remise | Implémenté |
 | 5 | Facturation, caisse, finances | Implémenté |
 | 6 | Commissions des laveurs et rapport minimal | Implémenté |
-| 7 | Abonnements, extensions, paiements avancés | À faire |
+| 7 | Abonnements, extensions, paiements AvadaPay, partage | Implémenté |
 | 8 | Internationalisation | À faire |
 | 9 | SQLite locale et synchronisation | À faire |
 | 10 | Assistance, supervision, sauvegardes | À faire |
 | 11 | Recette finale et distributions Windows/Linux | À faire |
 
-La suite de tests couvre 120 tests (lots 1 à 6) et `ruff check` ne signale aucune
+La suite de tests couvre 133 tests (lots 1 à 7) et `ruff check` ne signale aucune
 erreur (dernière vérification : 2026-12-04). Les preuves TDD sont dans
-[PLAN_LOT5_FINANCES.md](docs/PLAN_LOT5_FINANCES.md) et
-[PLAN_LOT6_COMMISSIONS.md](docs/PLAN_LOT6_COMMISSIONS.md).
+[PLAN_LOT5_FINANCES.md](docs/PLAN_LOT5_FINANCES.md),
+[PLAN_LOT6_COMMISSIONS.md](docs/PLAN_LOT6_COMMISSIONS.md) et
+[PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md).
 
-Points encore ouverts : partage des commissions, rapports avancés, conversion de
-devises, notifications, client graphique, synchronisation hors ligne, règles fiscales
-et prestataires de paiement.
+Points encore ouverts : intégration AvadaPay en sandbox, rapports avancés, conversion
+de devises, notifications, client graphique, synchronisation hors ligne et règles
+fiscales.
 
 ## Installation
 
@@ -335,7 +344,8 @@ ruff check .
 
 La suite couvre le provisionnement, les quotas, l'isolation des tenants,
 l'authentification, les rôles et permissions, les clients, les véhicules, le catalogue,
-les ordres, la facturation, la caisse, les commissions et la sécurité financière.
+les ordres, la facturation, la caisse, les commissions, les webhooks signés, les
+paiements, le partage et la sécurité financière.
 
 Ne jamais exécuter les tests sur une base contenant des données réelles : les fixtures
 effectuent des opérations de nettoyage. Les bases `tenant_*` résiduelles doivent être
@@ -356,7 +366,7 @@ production.
 
 ## Feuille de route
 
-1. Abonnements, extensions et paiements avancés (AvadaPay recommandé), partage des commissions.
+1. Intégration AvadaPay en sandbox et paiements automatiques vérifiés.
 2. Rapports avancés et rapprochements financiers.
 3. Notifications aux clients.
 4. Application desktop PySide6.
@@ -377,6 +387,8 @@ Documents de référence :
 - [Plan de corrections et lot 3](PLAN_CORRECTIONS_ET_LOT3.md)
 - [Preuve TDD du lot 5](docs/PLAN_LOT5_FINANCES.md)
 - [Preuve TDD du lot 6](docs/PLAN_LOT6_COMMISSIONS.md)
+- [Décisions du lot 7](docs/DECISION_LOT7.md)
+- [Preuve TDD du lot 7](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md)
 - [Décision sur la base des commissions](docs/DECISION_COMMISSION.md)
 
 ## Contribution
