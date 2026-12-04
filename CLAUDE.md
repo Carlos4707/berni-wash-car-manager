@@ -8,8 +8,8 @@
 - **Produit :** Berni-Wash Car Manager — plateforme SaaS de gestion de centres de lavage automobile.
 - **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
 - **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
-- **Dernier checkpoint validé :** lot 7 finalisé (abonnements, paiements, partage).
-  - **133 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-04).
+- **Dernier checkpoint validé :** lot 8 finalisé (internationalisation et mises à jour).
+  - **150 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-04).
   - Branche de travail : `master`.
 
 ### Avancement par lots
@@ -24,8 +24,8 @@
 | 5 | Facturation, caisse, finances | Implémenté (commissions exclues) |
 | 6 | Commissions + rapport minimal | **Implémenté (120 tests)** |
 | 7 | Abonnements, extensions, paiements (AvadaPay), partage commissions | **Implémenté (133 tests)** |
-| 8 | Internationalisation (devises configurables, 4 langues) | **À faire (prochain)** |
-| 9 | SQLite locale et synchronisation | À faire |
+| 8 | Internationalisation (devises, 4 langues, mises à jour) | **Implémenté (150 tests)** |
+| 9 | SQLite locale et synchronisation | **À faire (prochain)** |
 | 10 | Assistance, supervision, sauvegardes | À faire |
 | 11 | Recette finale et distributions Windows/Linux | À faire |
 
@@ -36,7 +36,8 @@
   - Hiérarchie des taux : service+laveur > individuel > général.
   - Taux, base et montant **figés au moment du calcul** (jamais de relecture d'une règle modifiée).
   - États : `CALCULEE` → `A_APPROUVER` → `APPROUVEE` → `PAYEE`, plus `ANNULEE`/`AJUSTEE` avec motif.
-- **Devise par défaut :** BIF, configurable par entreprise (CDC §7.6).
+- **Devise par défaut :** BIF, configurable par entreprise (CDC §7.6, lot 8) — sans conversion rétroactive des montants figés.
+- **Lot 8 (gelé) :** catalogues de traduction statiques `fr/en/sw/rn` avec repli sur `fr` ; 3 langues par employé (interface / notifications / documents) ; mises à jour vérifiées (HMAC + SHA-256) avec approbation utilisateur, même pour une faille critique. Voir `docs/DECISION_LOT8.md`.
 - **Règle d'or financière :** jamais d'addition de devises différentes sans conversion explicite et datée. Toute opération porte la devise de sa facture/session.
 - **Moyens de paiement modélisés :** `ESPECES`, `MOBILE_MONEY`, `CARTE`, `VIREMENT`. Prestataire retenu : **AvadaPay** (lot 7), webhooks HMAC vérifiés, secrets en `.env`. Voir `docs/DECISION_LOT7.md`.
 - **Lot 7 (gelé) :** extension expirée avec trop de machines → **avertissement seulement**, jamais de révocation automatique ; partage des commissions **par rôle/tâche** (somme = 100), sans modifier la commission figée du lot 6.
@@ -95,12 +96,15 @@ docs/
   PLAN_LOT6_COMMISSIONS.md       # plan + preuve TDD lot 6
   DECISION_LOT7.md               # décisions gelées lot 7
   PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md  # plan + preuve TDD lot 7
+  DECISION_LOT8.md               # décisions gelées lot 8
+  PLAN_LOT8_I18N.md              # plan + preuve TDD lot 8
 server/
-  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, commissions, paiements, partage, deps
-  models/     # registre, tenant_base, finance (lot 5), commission (lot 6), paiement_abonnement (lot 7), partage_commission (lot 7)
-  schemas/    # commission.py (lot 6), saas.py
-  services/   # finance.py, commission.py, paiement_abonnement.py, partage_commission.py, provisioning, activation
-tests/        # test_lot1..7 + lot6_fixtures.py + test_corrections_avant_lot6
+  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, commissions, paiements, partage, i18n, mises_a_jour, deps
+  models/     # registre, tenant_base, finance (5), commission (6), paiement_abonnement (7), partage_commission (7), localisation (8), mise_a_jour (8)
+  i18n/       # catalogues fr/en/sw/rn + résolution avec repli
+  schemas/    # commission.py (6), saas.py, i18n.py (8), mise_a_jour.py (8)
+  services/   # finance, commission, paiement_abonnement, partage_commission, mise_a_jour, i18n, provisioning, activation, permissions_lot8
+tests/        # test_lot1..8 + lot6_fixtures.py + test_corrections_avant_lot6
 scripts/      # migrer_tenants.py, empecher_veille.sh
 ```
 

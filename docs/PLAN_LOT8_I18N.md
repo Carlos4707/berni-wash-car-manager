@@ -1,8 +1,8 @@
 # Lot 8 — Internationalisation et mises à jour : plan et preuve TDD
 
-> Statut : PLAN + DÉCISIONS GELÉES — en cours d'implémentation.
+> Statut : LOT 8 IMPLÉMENTÉ ET TESTÉ — 150 tests PASS, ruff clean (2026-12-04).
 > Décisions : [DECISION_LOT8.md](DECISION_LOT8.md).
-> Ce document reçoit la preuve RED/GREEN au fur et à mesure. Aucune ligne n'est inventée.
+> La preuve RED/GREEN ci-dessous correspond à des commandes réellement exécutées.
 
 ## Périmètre
 
@@ -102,4 +102,24 @@ en temps constant ; échec -> refus, jamais d'installation.
 
 ## Preuve RED / GREEN
 
-*(à remplir avec des commandes réellement exécutées)*
+| Étape | Commande | Résultat |
+|---|---|---|
+| Baseline avant lot 8 | `.venv/bin/python -m pytest -q --tb=short` | **133 passed** (2026-12-04, après nettoyage des 256 bases `tenant_*` résiduelles) |
+| Lint baseline | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** |
+| RED i18n | `.venv/bin/python -m pytest tests/test_lot8_i18n.py -q` | **1 error de collecte** — `ModuleNotFoundError: server.i18n` (module absent) |
+| GREEN i18n | même commande après implémentation | **7 passed** — 4 catalogues, repli fr, langues par employé, isolées par tenant |
+| RED devises | `.venv/bin/python -m pytest tests/test_lot8_devises.py -q` | **3 failed, 2 passed** — 404 sur `/api/devise-entreprise` |
+| GREEN devises | même commande après implémentation | **5 passed** — BIF par défaut, ISO 3 lettres, aucune réécriture rétroactive |
+| RED mises à jour | `.venv/bin/python -m pytest tests/test_lot8_mises_a_jour.py -q` | **1 error de collecte** — `ModuleNotFoundError: server.models.mise_a_jour` |
+| GREEN mises à jour | même commande après implémentation | **5 passed** — HMAC/checksum, décisions idempotentes, critique non forcé, secrets absents |
+| Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | **150 passed, 5 warnings en 463 s** (2026-12-04) |
+| Lint final | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** |
+
+Checkpoints Git sur `master` (lot 8) :
+- `26ddd37 docs(lot8): freeze decisions and TDD plan for i18n and updates`
+- `26e38b7 test(lot8): i18n catalogues and preferences RED reproducers`
+- `1166b22 feat(lot8): static translation catalogues with fallback and per-employee preferences (GREEN)`
+- `9d49fca test(lot8): configurable currency RED reproducers`
+- `0f5c5e7 feat(lot8): configurable company currency without retroactive conversion (GREEN)`
+- `6946396 test(lot8): update verification and approval RED reproducers`
+- `032e322 feat(lot8): verified software updates with user approval (GREEN)`

@@ -3,9 +3,9 @@
 Backend de gestion pour centres de lavage automobile, developed by BERNIWEGI TECHNOLOGY.
 
 > **Projet en cours de développement — ne pas utiliser en production.**
-> L'API FastAPI et les lots 1 à 7 sont implémentés et testés. L'application graphique,
-> les rapports avancés, les notifications, le mode hors ligne et l'internationalisation
-> ne sont pas encore livrés. Voir [État du développement](#état-du-développement).
+> L'API FastAPI et les lots 1 à 8 sont implémentés et testés. L'application graphique,
+> les rapports avancés, les notifications et le mode hors ligne ne sont pas encore
+> livrés. Voir [État du développement](#état-du-développement).
 
 [![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange)](https://github.com/Carlos4707/berni-wash-car-manager)
 [![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -26,7 +26,7 @@ Le projet est conçu comme une plateforme SaaS multi-entreprises : chaque entrep
 dispose de sa propre base PostgreSQL et plusieurs postes peuvent travailler sur les
 mêmes données. L'accès et les permissions sont contrôlés côté serveur.
 
-À ce stade, le dépôt contient l'API et les règles métier correspondant aux lots 1 à 7.
+À ce stade, le dépôt contient l'API et les règles métier correspondant aux lots 1 à 8.
 Le client desktop et le mode hors ligne ne sont pas encore implémentés.
 
 ## Pourquoi ce projet
@@ -129,6 +129,12 @@ idempotents, paiements manuels, renouvellement indépendant par achat, consentem
 explicite pour l'automatique, réconciliation par devise, avertissement en cas de
 capacité dépassée (sans révocation de poste) et partage des commissions par rôle/tâche.
 
+Le lot 8 ajoute l'internationalisation : catalogues de traduction statiques en
+français, anglais, kiswahili et kirundi avec repli sur le français, trois langues
+choisies par employé (interface, notifications, documents), devise configurable par
+entreprise sans conversion rétroactive, et mises à jour vérifiées par signature HMAC
+et somme de contrôle avec approbation de l'utilisateur (jamais forcée).
+
 Les bases de calcul et les règles ont été validées par l'éditeur : voir
 [DECISION_COMMISSION.md](docs/DECISION_COMMISSION.md) et
 [DECISION_LOT7.md](docs/DECISION_LOT7.md).
@@ -139,6 +145,7 @@ aucun appel réel n'est effectué.
 
 - Rapports financiers avancés et statistiques détaillées.
 - Intégration AvadaPay en environnement sandbox avec de vraies clés.
+- Relecture légale et financière des traductions (catalogues marqués `revue: false`).
 - Notifications aux clients.
 - Application desktop PySide6.
 - Base SQLite locale, synchronisation et mode hors ligne.
@@ -206,13 +213,17 @@ ultérieures.
 berni-wash-car-manager/
 ├── server/
 │   ├── api/        # saas, employes, clients, catalogue, ordres,
-│   │               # facturation, caisse, commissions, paiements, partage, deps
+│   │               # facturation, caisse, commissions, paiements, partage,
+│   │               # i18n, mises_a_jour, deps
 │   ├── core/       # database, tenant_db, security
 │   ├── models/     # registre, tenant_base, finance, commission,
-│   │               # paiement_abonnement, partage_commission
-│   ├── schemas/    # ordre, facturation, caisse, commission, saas
+│   │               # paiement_abonnement, partage_commission,
+│   │               # localisation, mise_a_jour
+│   ├── i18n/       # catalogues fr/en/sw/rn et résolution avec repli
+│   ├── schemas/    # ordre, facturation, caisse, commission, saas,
+│   │               # i18n, mise_a_jour
 │   ├── services/   # provisioning, activation, finance, commission,
-│   │               # paiement_abonnement, partage_commission
+│   │               # paiement_abonnement, partage_commission, mise_a_jour
 │   ├── config.py
 │   └── main.py
 ├── alembic/        # migrations
@@ -241,20 +252,21 @@ Le projet avance par lots.
 | 5 | Facturation, caisse, finances | Implémenté |
 | 6 | Commissions des laveurs et rapport minimal | Implémenté |
 | 7 | Abonnements, extensions, paiements AvadaPay, partage | Implémenté |
-| 8 | Internationalisation | À faire |
+| 8 | Internationalisation (devises, 4 langues, mises à jour) | Implémenté |
 | 9 | SQLite locale et synchronisation | À faire |
 | 10 | Assistance, supervision, sauvegardes | À faire |
 | 11 | Recette finale et distributions Windows/Linux | À faire |
 
-La suite de tests couvre 133 tests (lots 1 à 7) et `ruff check` ne signale aucune
+La suite de tests couvre 150 tests (lots 1 à 8) et `ruff check` ne signale aucune
 erreur (dernière vérification : 2026-12-04). Les preuves TDD sont dans
 [PLAN_LOT5_FINANCES.md](docs/PLAN_LOT5_FINANCES.md),
-[PLAN_LOT6_COMMISSIONS.md](docs/PLAN_LOT6_COMMISSIONS.md) et
-[PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md).
+[PLAN_LOT6_COMMISSIONS.md](docs/PLAN_LOT6_COMMISSIONS.md),
+[PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md) et
+[PLAN_LOT8_I18N.md](docs/PLAN_LOT8_I18N.md).
 
-Points encore ouverts : intégration AvadaPay en sandbox, rapports avancés, conversion
-de devises, notifications, client graphique, synchronisation hors ligne et règles
-fiscales.
+Points encore ouverts : intégration AvadaPay en sandbox, relecture des traductions,
+rapports avancés, conversion de devises, notifications, client graphique,
+synchronisation hors ligne et règles fiscales.
 
 ## Installation
 
@@ -345,7 +357,8 @@ ruff check .
 La suite couvre le provisionnement, les quotas, l'isolation des tenants,
 l'authentification, les rôles et permissions, les clients, les véhicules, le catalogue,
 les ordres, la facturation, la caisse, les commissions, les webhooks signés, les
-paiements, le partage et la sécurité financière.
+paiements, le partage, les traductions, les devises, les mises à jour et la sécurité
+financière.
 
 Ne jamais exécuter les tests sur une base contenant des données réelles : les fixtures
 effectuent des opérations de nettoyage. Les bases `tenant_*` résiduelles doivent être
@@ -366,14 +379,13 @@ production.
 
 ## Feuille de route
 
-1. Intégration AvadaPay en sandbox et paiements automatiques vérifiés.
-2. Rapports avancés et rapprochements financiers.
-3. Notifications aux clients.
-4. Application desktop PySide6.
-5. Stockage SQLite local, synchronisation et mode hors ligne.
-6. Internationalisation : français, anglais, kiswahili, kirundi.
-7. Mises à jour vérifiées et approuvées par l'utilisateur.
-8. Sauvegardes, supervision, audit de sécurité et distributions Windows/Linux.
+1. SQLite locale, synchronisation multiposte et résolution des conflits.
+2. Application desktop PySide6 utilisant l'API et les catalogues de traduction.
+3. Intégration AvadaPay en sandbox et paiements automatiques vérifiés.
+4. Notifications aux clients et assistance centralisée.
+5. Rapports avancés et rapprochements financiers.
+6. Relecture légale et financière des traductions.
+7. Sauvegardes, supervision, audit de sécurité et distributions Windows/Linux.
 
 ## Documentation
 
@@ -389,6 +401,8 @@ Documents de référence :
 - [Preuve TDD du lot 6](docs/PLAN_LOT6_COMMISSIONS.md)
 - [Décisions du lot 7](docs/DECISION_LOT7.md)
 - [Preuve TDD du lot 7](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md)
+- [Décisions du lot 8](docs/DECISION_LOT8.md)
+- [Preuve TDD du lot 8](docs/PLAN_LOT8_I18N.md)
 - [Décision sur la base des commissions](docs/DECISION_COMMISSION.md)
 
 ## Contribution
