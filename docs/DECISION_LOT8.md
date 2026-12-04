@@ -1,5 +1,20 @@
 # Décisions Lot 8 — Internationalisation
 
+> ## Révision du 2026-12-04 — catalogues servis via API (validé par l'éditeur)
+>
+> Le paragraphe §2 « Catalogue » ci-dessous (`server/locales/`, surcharge par tenant)
+> décrivait une première approche. Elle est **remplacée** par la suivante, sans
+> toucher au reste du document (notamment la décision ouverte §1 sur la conversion).
+>
+> - Les catalogues JSON restent **côté serveur** (`server/i18n/`), source de vérité.
+> - **Le client ne embarque aucun fichier de traduction** : il ne reçoit qu'un exécutable.
+> - `GET /api/i18n/manifeste` (public) fournit langues + hash pour l'écran de login.
+> - `GET /api/i18n/catalogue/{langue}/contenu` (JWT) fournit les messages complets.
+> - Le client vérifie le hash et remplit son cache local au lot 9. Le serveur peut
+>   passer des JSON à une table en base sans changer l'API du client.
+>
+> Implémenté et testé : 156 tests PASS, ruff clean (voir `PLAN_LOT8_I18N.md`).
+
 **Statut : EN ATTENTE DE VALIDATION DE L'ÉDITEUR (BERNIWEGI TECHNOLOGY).**
 **Date :** 2026-12-04.
 **Références :** CDC V3 §7.6, §11, §17.6 ; `CLAUDE.md` §2 et §5.

@@ -129,11 +129,13 @@ idempotents, paiements manuels, renouvellement indépendant par achat, consentem
 explicite pour l'automatique, réconciliation par devise, avertissement en cas de
 capacité dépassée (sans révocation de poste) et partage des commissions par rôle/tâche.
 
-Le lot 8 ajoute l'internationalisation : catalogues de traduction statiques en
-français, anglais, kiswahili et kirundi avec repli sur le français, trois langues
-choisies par employé (interface, notifications, documents), devise configurable par
-entreprise sans conversion rétroactive, et mises à jour vérifiées par signature HMAC
-et somme de contrôle avec approbation de l'utilisateur (jamais forcée).
+Le lot 8 ajoute l'internationalisation : catalogues en français, anglais, kiswahili
+et kirundi avec repli sur le français, servis au client par l'API (le client
+n'embarque aucun fichier de traduction et remplit son cache local au lot 9), trois
+langues choisies par employé (interface, notifications, documents), devise
+configurable par entreprise sans conversion rétroactive, et mises à jour vérifiées
+par signature HMAC et somme de contrôle avec approbation de l'utilisateur (jamais
+forcée).
 
 Les bases de calcul et les règles ont été validées par l'éditeur : voir
 [DECISION_COMMISSION.md](docs/DECISION_COMMISSION.md) et

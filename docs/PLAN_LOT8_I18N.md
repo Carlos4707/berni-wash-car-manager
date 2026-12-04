@@ -123,3 +123,15 @@ Checkpoints Git sur `master` (lot 8) :
 - `0f5c5e7 feat(lot8): configurable company currency without retroactive conversion (GREEN)`
 - `6946396 test(lot8): update verification and approval RED reproducers`
 - `032e322 feat(lot8): verified software updates with user approval (GREEN)`
+- `0020063 test(lot8): client-facing catalogue API RED reproducers`
+- `ea11c86 feat(lot8): serve translation catalogues via API for thin SaaS client (GREEN)`
+
+### Correctif — catalogues servis via API (décision éditeur du 2026-12-04)
+
+Le client ne doit embarquer aucun fichier de traduction : les JSON restent
+côté serveur et sont servis par l'API avec un hash de contenu pour le cache local.
+
+| Étape | Commande | Résultat |
+|---|---|---|
+| RED correctif | `.venv/bin/python -m pytest tests/test_lot8_catalogues_api.py -q` | **5 failed, 1 passed** — routes manifeste et contenu absentes (404/401) |
+| GREEN correctif | même commande après implémentation | **6 passed** — manifeste public, contenu sous JWT, hash concordants, 404 langue inconnue |
