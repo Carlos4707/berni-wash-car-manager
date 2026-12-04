@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # Vide par défaut : les tests l'injectent, la production le lit dans .env.
     avadapay_webhook_secret: str = ""
 
+    # ── Mises à jour (lot 8) ───────────────────────────────────────
+    version_signature_secret: str = ""
+
     # ── Propriétés dérivées ──────────────────────────────────────
 
     @property

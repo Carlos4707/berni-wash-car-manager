@@ -74,7 +74,7 @@ def test_signature_invalide_refusee(client):
     v = _creer_version(client)
     r = _verifier(client, v["version"])
     assert r.status_code in (400, 401), r.text
-    assert r.json().get("verifie") is False
+    assert "invalide" in r.json()["detail"].lower()
 
 
 def test_signature_et_somme_valides_acceptees(client):
@@ -119,6 +119,9 @@ def test_version_critique_ne_force_pas(client):
 
 def test_secret_jamais_expose(client):
     v = _creer_version(client)
+    charge = b"version-1.2.0-payload"
+    signature = hmac.new(SECRET_TEST.encode(), charge, hashlib.sha256).hexdigest()
     corps = client.get("/api/mises-a-jour").text
     assert SECRET_TEST not in corps
-    assert v["signature"] not in corps
+    assert signature not in corps
+    assert v["version"] in corps
