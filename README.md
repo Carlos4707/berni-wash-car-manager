@@ -131,7 +131,7 @@ capacité dépassée (sans révocation de poste) et partage des commissions par 
 
 Le lot 8 ajoute l'internationalisation : catalogues en français, anglais, kiswahili
 et kirundi avec repli sur le français, servis au client par l'API (le client
-n'embarque aucun fichier de traduction et remplit son cache local au lot 9), trois
+n'embarque aucun fichier de traduction et remplit son cache local via le lot 9), trois
 langues choisies par employé (interface, notifications, documents), devise
 configurable par entreprise sans conversion rétroactive, et mises à jour vérifiées
 par signature HMAC et somme de contrôle avec approbation de l'utilisateur (jamais
@@ -143,15 +143,22 @@ Les bases de calcul et les règles ont été validées par l'éditeur : voir
 AvadaPay n'est pas connecté en production : les tests utilisent un secret injecté,
 aucun appel réel n'est effectué.
 
+Le lot 9 ajoute le moteur local et la synchronisation multiposte : une base SQLite
+par poste (jamais partagée sur le réseau), une file d'attente durable dont les
+opérations sont atomiques avec la modification métier, l'idempotence côté serveur,
+le protocole push/pull avec checkpoints, la détection et la résolution des conflits
+(serveur autorité sur les opérations financières, jamais « dernier enregistrement
+gagne »), le mode hors ligne limité à 120 heures et le remplissage du cache i18n
+sans embarquer de traductions côté client. L'interface PySide6 reste au lot 11.
+
 ### Pas encore livré
 
 - Rapports financiers avancés et statistiques détaillées.
 - Intégration AvadaPay en environnement sandbox avec de vraies clés.
 - Relecture légale et financière des traductions (catalogues marqués `revue: false`).
 - Notifications aux clients.
-- Application desktop PySide6.
-- Base SQLite locale, synchronisation et mode hors ligne.
-- Interface multilingue (français, anglais, kiswahili, kirundi).
+- Application desktop PySide6 (lot 11).
+- Notifications clients et assistance centralisée.
 - Mises à jour logicielles et assistance centralisée.
 
 ## Architecture
@@ -162,8 +169,8 @@ flowchart TB
         PC1["Poste 1"]
         PC2["Poste 2"]
         PC3["Poste 3"]
-        LOCAL1[("SQLite local - futur")]
-        LOCAL2[("SQLite local - futur")]
+        LOCAL1[("SQLite local - lot 9")]
+        LOCAL2[("SQLite local - lot 9")]
         PC1 --- LOCAL1
         PC2 --- LOCAL2
     end
@@ -183,9 +190,10 @@ flowchart TB
     REG --> DB2
 ```
 
-Le schéma montre l'architecture visée. Le client desktop et les bases SQLite locales
-ne sont pas encore implémentés ; le backend et le registre PostgreSQL constituent la
-partie développée.
+Le schéma montre l'architecture visée. Le moteur SQLite local et la synchronisation
+sont implémentés côté API/client Python (lot 9) ; seule l'interface graphique PySide6
+reste à construire (lot 11). Le registre et les bases PostgreSQL restent la source
+centrale faisant autorité.
 
 Chaque entreprise a sa propre base. Le registre permet au serveur de retrouver le tenant
 de l'entreprise authentifiée. Les clients ne se connectent jamais directement aux bases.
@@ -255,20 +263,23 @@ Le projet avance par lots.
 | 6 | Commissions des laveurs et rapport minimal | Implémenté |
 | 7 | Abonnements, extensions, paiements AvadaPay, partage | Implémenté |
 | 8 | Internationalisation (devises, 4 langues, mises à jour) | Implémenté |
-| 9 | SQLite locale et synchronisation | À faire |
+| 9 | SQLite locale et synchronisation | Implémenté (192 tests) |
 | 10 | Assistance, supervision, sauvegardes | À faire |
 | 11 | Recette finale et distributions Windows/Linux | À faire |
 
-La suite de tests couvre 150 tests (lots 1 à 8) et `ruff check` ne signale aucune
-erreur (dernière vérification : 2026-12-04). Les preuves TDD sont dans
+La suite de tests couvre 192 tests (lots 1 à 9) et `ruff check` ne signale aucune
+erreur (dernière vérification : 2026-12-05). Les preuves TDD sont dans
 [PLAN_LOT5_FINANCES.md](docs/PLAN_LOT5_FINANCES.md),
 [PLAN_LOT6_COMMISSIONS.md](docs/PLAN_LOT6_COMMISSIONS.md),
-[PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md) et
-[PLAN_LOT8_I18N.md](docs/PLAN_LOT8_I18N.md).
+[PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md),
+[PLAN_LOT8_I18N.md](docs/PLAN_LOT8_I18N.md) et
+[PLAN_LOT9_SQLITE_SYNC.md](docs/PLAN_LOT9_SQLITE_SYNC.md).
 
 Points encore ouverts : intégration AvadaPay en sandbox, relecture des traductions,
-rapports avancés, conversion de devises, notifications, client graphique,
-synchronisation hors ligne et règles fiscales.
+rapports avancés, conversion de devises, notifications, client graphique PySide6 et
+règles fiscales. Attention : les tests créent des bases PostgreSQL `tenant_*`
+résiduelles ; un nettoyage manuel périodique est nécessaire (voir `CLAUDE.md` §5 et
+`docs/LOT9_INCIDENT_POSTGRES.md`).
 
 ## Installation
 
@@ -381,8 +392,8 @@ production.
 
 ## Feuille de route
 
-1. SQLite locale, synchronisation multiposte et résolution des conflits.
-2. Application desktop PySide6 utilisant l'API et les catalogues de traduction.
+1. Assistance, supervision et sauvegardes (lot 10).
+2. Application desktop PySide6 utilisant l'API et les catalogues de traduction (lot 11).
 3. Intégration AvadaPay en sandbox et paiements automatiques vérifiés.
 4. Notifications aux clients et assistance centralisée.
 5. Rapports avancés et rapprochements financiers.
@@ -396,15 +407,20 @@ Le contexte persistant pour les sessions de développement est dans [CLAUDE.md](
 Documents de référence :
 
 - [Cahier des charges V3](docs/BERNI-WASH_MANAGER_CAHIER_DES_CHARGES_V3.md)
-- [Audit de l'existant](AUDIT_DE_L_EXISTANT.md)
-- [README de continuité](BERNI-WASH_MANAGER_README_CONTINUITE.md)
-- [Plan de corrections et lot 3](PLAN_CORRECTIONS_ET_LOT3.md)
+- [Audit de l'existant](docs/AUDIT_DE_L_EXISTANT.md)
+- [README de continuité](docs/BERNI-WASH_MANAGER_README_CONTINUITE.md)
+- [Plan de corrections et lot 3](docs/PLAN_CORRECTIONS_ET_LOT3.md)
 - [Preuve TDD du lot 5](docs/PLAN_LOT5_FINANCES.md)
 - [Preuve TDD du lot 6](docs/PLAN_LOT6_COMMISSIONS.md)
 - [Décisions du lot 7](docs/DECISION_LOT7.md)
 - [Preuve TDD du lot 7](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md)
 - [Décisions du lot 8](docs/DECISION_LOT8.md)
 - [Preuve TDD du lot 8](docs/PLAN_LOT8_I18N.md)
+- [Cahier technique du lot 9](docs/LOT9_README_Berni_Wash_Manager.md)
+- [Décisions du lot 9](docs/DECISION_LOT9.md)
+- [Audit du lot 9](docs/LOT9_AUDIT.md)
+- [Preuve TDD du lot 9](docs/PLAN_LOT9_SQLITE_SYNC.md)
+- [Incident PostgreSQL résolu](docs/LOT9_INCIDENT_POSTGRES.md)
 - [Décision sur la base des commissions](docs/DECISION_COMMISSION.md)
 
 ## Contribution

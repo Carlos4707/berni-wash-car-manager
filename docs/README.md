@@ -302,16 +302,18 @@ Le projet avance par lots afin de valider progressivement les fondations avant d
 | 3 | Clients, véhicules, catalogue et tarifs | Implémenté |
 | 4 | Ordres, affectations, états et remise | Implémenté |
 | 5 | Facturation, caisse, finances (commissions exclues) | Implémenté |
-| 6 | Notifications et rapports | À développer |
-| 7 | Abonnements, extensions et paiements avancés | À développer |
-| 8 | Mises à jour et langues | À développer |
-| 9 | SQLite locale et synchronisation | À développer |
+| 6 | Commissions des laveurs et rapport minimal | Implémenté |
+| 7 | Abonnements, extensions, paiements AvadaPay, partage | Implémenté |
+| 8 | Internationalisation (devises, 4 langues, mises à jour) | Implémenté |
+| 9 | SQLite locale et synchronisation | Implémenté (192 tests) |
 | 10 | Assistance, supervision et sauvegardes | À développer |
 | 11 | Recette finale et distributions Windows/Linux | À développer |
 
-Le dépôt contient des tests automatisés pour les fondations, les employés, le catalogue, les ordres, la facturation, la caisse et la sécurité financière. La suite couvre 80 tests (lots 1 à 5) et le contrôle Ruff ne signale aucune erreur. Le lot 5 ajoute explicitement : factures avec prix et taxes figés, transitions contrôlées, immutabilité des factures validées, paiements complets/partiels et acomptes, reçus, avoirs, remboursements, sessions de caisse, dépenses justifiées, comptage et écarts, rapports groupés par devise, journalisation et idempotence des opérations financières.
+Le dépôt contient des tests automatisés pour tous les lots 0 à 9 : fondations, employés, catalogue, ordres, facturation, caisse, commissions, abonnements, langues, mises à jour, base SQLite locale et synchronisation. La suite couvre **192 tests** et le contrôle Ruff ne signale aucune erreur (2026-12-05).
 
-**Commissions (CDC V3 §7.4) :** la base de calcul n'est pas encore validée (HT/TTC, avant/après remise, prestation effectuée ou paiement encaissé). Conformément au cahier des charges, aucun calcul financier de commission n'a été codé dans le lot 5.
+**Commissions (CDC V3 §7.4) :** la base de calcul a été validée par l'éditeur le 2026-12-03 (`DECISION_COMMISSION.md`) : TTC, après remise, prestation effectuée (ordre `REMIS`). Le calcul est implémenté au lot 6 avec taux, base et montant figés, hiérarchie service+laveur > individuel > général, et corrections uniquement par ajustement tracé.
+
+**Lot 9 :** décisions gelées le 2026-12-04 (`DECISION_LOT9.md`) dont une durée maximale hors ligne de **120 heures**. Audit dans `LOT9_AUDIT.md`, preuve TDD et incident PostgreSQL résolu dans `PLAN_LOT9_SQLITE_SYNC.md` et `LOT9_INCIDENT_POSTGRES.md`.
 
 ### Points fonctionnels volontairement non présentés comme terminés
 
