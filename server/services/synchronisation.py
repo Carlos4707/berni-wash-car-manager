@@ -146,7 +146,7 @@ def lire_changements(
             "tenant_id": op.tenant_id,
             "operation_id": op.cle_idempotence,
             "entity_type": op.type_operation.removeprefix("CREER_").lower(),
-            "entity_id": uuid.uuid4(),
+            "entity_id": uuid.UUID(op.resultat["id"]) if op.resultat and "id" in op.resultat else op.machine_id,
             "operation_type": op.type_operation,
             "payload": op.payload,
             "horodatage_serveur": op.horodatage_serveur,
