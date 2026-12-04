@@ -1,12 +1,13 @@
 # Lot 9 — SQLite locale et synchronisation multiposte : plan et preuve TDD
 
-> **⚠️ PLAN PROPOSÉ — AUCUNE DÉCISION STRUCTURANTE TRANCHÉE.**
-> Aucune ligne de logique de résolution de conflit ne sera écrite avant
-> validation par l'éditeur (BERNIWEGI TECHNOLOGY), comme pour les commissions
-> au lot 5 et la conversion de devises au lot 8.
+> **✅ PLAN VALIDÉ — décisions structurantes tranchées le 2026-12-04.**
+> `docs/DECISION_LOT9.md` est signé par l'éditeur : D2.1 = A, D2.2 = D (120 h),
+> D2.3 = A, D2.4 = A, D2.5 = A. La logique de résolution de conflits peut être
+> écrite conformément à D2.1 (serveur autorité sur le financier, jamais
+> « dernier enregistrement gagne »).
 > Références : CDC V3 §5.5, §9 (l.228-238), §14 (l.272), §17 (l.312-318), §19 ;
 > `CLAUDE.md` §2/§3/§5 ; `DECISION_LOT8.md` (cache i18n client) ; `PLAN_LOT8_I18N.md` (modèle).
-> État réel : lots 1-8 implémentés, **156 tests PASS** (le `CLAUDE.md` annonce 150 à corriger), ruff clean.
+> État réel : lots 1-8 implémentés, **156 tests PASS** (baseline exécutée le 2026-12-04 : `156 passed, 5 warnings en 436,93 s` ; `CLAUDE.md` corrigé de 150 à 156), ruff clean.
 
 ## 1. Périmètre
 
@@ -37,19 +38,19 @@
 
 > **Recommandation GUI** : garder PySide6 au lot 11 ; faire du lot 9 un lot « moteur » dont l'API Python est stabilisée avant l'UI.
 
-## 2. Décisions À VALIDER par l'éditeur avant codage — BLOQUANT
+## 2. Décisions validées par l'éditeur (2026-12-04) — BLOCAGE LEVÉ
 
-Voir `docs/DECISION_LOT9.md` pour les cases à cocher. Résumé :
+Voir `docs/DECISION_LOT9.md` pour les cases cochées et la signature. Résumé :
 
-| # | Décision | Recommandation |
+| # | Décision | Choix retenu |
 |---|---|---|
-| **D2.1** | Résolution de conflits | Serveur autorité sur le financier ; version+horodatage ailleurs ; conflit non résolu → file d'attente + intervention tracée. **Jamais « dernier gagne ».** |
-| **D2.2** | Durée max hors ligne | 24 h (recommandation), ou 72 h, ou autre. Aucune limite hardcodée avant validation. |
-| **D2.3** | Chiffrement SQLite | Pas de chiffrement au lot 9 ; droits filesystem, aucun mot de passe en clair, JWT en mémoire. |
-| **D2.4** | Périmètre GUI | Confirmer : pas de PySide6 au lot 9, GUI au lot 11. |
-| **D2.5** | Données locales | Schéma réduit, **aucune donnée financière sensible en clair côté client**. |
+| **D2.1** | Résolution de conflits | **A** — Serveur autorité sur le financier (rejeu via routes lots 5/6/7 avec clé d'idempotence) ; version+horodatage ailleurs ; conflit non résolu → état `CONFLIT` + file d'attente + décision tracée dans `JournalAudit`. **Jamais « dernier gagne ».** |
+| **D2.2** | Durée max hors ligne | **D — 120 heures (5 jours)**, depuis la dernière vérification serveur réussie. Champ `date_expiration_autorisation` créé. Consultation locale toujours disponible ; opérations sensibles bloquées au-delà. Aucune révocation locale, aucun effacement SQLite. |
+| **D2.3** | Chiffrement SQLite | **A** — Pas de chiffrement au lot 9 ; droits filesystem, `WAL`, aucun mot de passe en clair, JWT en mémoire. |
+| **D2.4** | Périmètre GUI | **A** — Pas de PySide6 au lot 9, GUI au lot 11. |
+| **D2.5** | Données locales | **A** — Schéma réduit, **aucune donnée financière sensible en clair côté client** ; accès en ligne uniquement. |
 
-Les tranches 3 (conflits) et 4-partielle (durée max) ne seront codées qu'après validation des décisions correspondantes.
+Les tranches 3 (conflits) et 4 (durée max, test #24) sont donc autorisées dès maintenant.
 
 ## 3. Architecture et fichiers
 
@@ -134,7 +135,7 @@ Sessions fermées en `finally`, path params `UUID` → 422, aucun secret dans le
 
 ## 7. Séquence TDD
 
-- **Tranche 0** — docs + baseline (156 passed / ruff clean attendus). **Bloquant : valider D2.1-D2.5.**
+- **Tranche 0** — docs + baseline (156 passed / ruff clean **exécutés le 2026-12-04**) + audit (`LOT9_AUDIT.md`) + décisions D2.1-D2.5 **validées**. ✅Terminée.
 - **Tranche 1** — module client + schéma SQLite (garanties 1-6) : RED → GREEN.
 - **Tranche 2** — modèles serveur + routes sync (7-18) : RED (`ModuleNotFoundError`/404) → GREEN.
 - **Tranche 3** — détection/journalisation conflits (19-20, après D2.1) : RED → GREEN.
@@ -168,8 +169,9 @@ Ne pas squasher avant d'avoir rempli la section 9.
 
 | Étape | Commande | Résultat |
 |---|---|---|
-| Baseline | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |
-| Lint | `.venv/bin/ruff check server tests scripts alembic` | *à remplir* |
+| Audit initial | lecture des 17 docs + exploration du dépôt | `docs/LOT9_AUDIT.md` créé — aucun code sync existant, D2.1–D2.5 non validées |
+| Baseline | `.venv/bin/python -m pytest -q --tb=short` | **156 passed, 5 warnings en 436,93 s (2026-12-04, exit 0)** — `CLAUDE.md` annonçait 150, corrigé à 156 |
+| Lint baseline | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** (2026-12-04, exécuté) |
 | RED tranche 1 | `.venv/bin/python -m pytest tests/test_lot9_modele_local.py tests/test_lot9_file_attente.py -q` | *à remplir* |
 | GREEN tranche 1 | idem | *à remplir* |
 | RED tranche 2 | `.venv/bin/python -m pytest tests/test_lot9_api_sync.py -q` | *à remplir* |

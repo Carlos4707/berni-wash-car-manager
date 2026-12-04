@@ -2,6 +2,7 @@
 
 > Fichier de contexte persistant pour toute session de travail sur ce dépôt.
 > **À lire en entier avant toute modification.** Il survit aux redémarrages de machine.
+> **Avant de commencer tout travail, analyser TOUS les documents présents dans `./docs`** (y compris les README, plans, décisions et cahiers des charges), car ils décrivent le périmètre réel des lots et les décisions gelées. Ne jamais se fier seulement au résumé du présent fichier.
 
 ## 1. Identité et état actuel
 
@@ -9,8 +10,13 @@
 - **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
 - **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
 - **Dernier checkpoint validé :** lot 8 finalisé (internationalisation et mises à jour).
-  - **150 tests PASS**, `ruff check` clean (dernière vérification : 2026-12-04).
+  - **156 tests PASS** (baseline lot 9 réelle : `156 passed, 5 warnings en 436,93 s`), `ruff check` clean (dernière vérification : 2026-12-04).
   - Branche de travail : `master`.
+- **Lot 9 — décisions gelées le 2026-12-04** (`docs/DECISION_LOT9.md`, signé éditeur) :
+  D2.1 = A (serveur autorité sur le financier, jamais « dernier gagne ») ;
+  **D2.2 = D : 120 h hors ligne** ; D2.3 = A (pas de chiffrement) ;
+  D2.4 = A (pas de GUI au lot 9) ; D2.5 = A (schéma réduit, zéro donnée financière sensible en clair côté client).
+  Audit initial : `docs/LOT9_AUDIT.md`. Tranche 1 TDD suivante.
 
 ### Avancement par lots
 
@@ -25,7 +31,7 @@
 | 6 | Commissions + rapport minimal | **Implémenté (120 tests)** |
 | 7 | Abonnements, extensions, paiements (AvadaPay), partage commissions | **Implémenté (133 tests)** |
 | 8 | Internationalisation (devises, 4 langues, mises à jour) | **Implémenté (150 tests)** |
-| 9 | SQLite locale et synchronisation | **À faire (prochain)** |
+| 9 | SQLite locale et synchronisation | **Décisions gelées (D2.1=A, D2.2=120 h, D2.3=A, D2.4=A, D2.5=A), audit fait — tranche 1 TDD en cours** |
 | 10 | Assistance, supervision, sauvegardes | À faire |
 | 11 | Recette finale et distributions Windows/Linux | À faire |
 
