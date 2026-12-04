@@ -172,8 +172,9 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | Audit initial | lecture des 17 docs + exploration du dépôt | `docs/LOT9_AUDIT.md` créé — aucun code sync existant, D2.1–D2.5 non validées |
 | Baseline | `.venv/bin/python -m pytest -q --tb=short` | **156 passed, 5 warnings en 436,93 s (2026-12-04, exit 0)** — `CLAUDE.md` annonçait 150, corrigé à 156 |
 | Lint baseline | `.venv/bin/ruff check server tests scripts alembic` | **All checks passed** (2026-12-04, exécuté) |
-| RED tranche 1 | `.venv/bin/python -m pytest tests/test_lot9_modele_local.py tests/test_lot9_file_attente.py -q` | *à remplir* |
-| GREEN tranche 1 | idem | *à remplir* |
+| RED tranche 1 | `.venv/bin/python -m pytest tests/test_lot9_modele_local.py tests/test_lot9_file_attente.py -q --tb=short` | **7 failed, 6 errors** — `ModuleNotFoundError: No module named 'client.local'` (implémentation absente, cause intentionnelle) |
+| GREEN tranche 1 | idem | **13 passed** (schéma réduit, WAL/FK, 120 h, UUID stable, empreinte conforme lot 5, durabilité après réouverture, UNIQUE local, état pending/UTC) |
+| Refactor tranche 1 | idem + test atomicité | **14 passed** — aucun INSERT outbox orphelin si l'action métier échoue (rollback dans la même transaction) |
 | RED tranche 2 | `.venv/bin/python -m pytest tests/test_lot9_api_sync.py -q` | *à remplir* |
 | GREEN tranche 2 | idem | *à remplir* |
 | RED tranche 3 | `.venv/bin/python -m pytest tests/test_lot9_conflits.py -q` | *à remplir (si D2.1)* |
@@ -183,6 +184,12 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | Suite finale | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |
 | Lint final | `.venv/bin/ruff check server tests scripts alembic` | *à remplir* |
 
-Checkpoints Git (à compléter) : `docs(lot9)` → `test(lot9): ... (RED)` → `fix(lot9): ... (GREEN)` → `refactor(lot9)` → `docs(lot9): final proof`.
+Checkpoints Git (tranche 1, sur `master`) :
+- `f51240a docs(lot9): audit initial, decisions editeur gelees (D2.2=120h) et baseline 156 tests`
+- `345bb99 test(lot9):RED reproducers modele SQLite local et file d'attente`
+- `b3a1c22 feat(lot9): schema SQLite local reduit et file d'attente durable (GREEN 13 tests)`
+- `2eb6126 refactor(lot9): dedupe insertion outbox et ajoute test atomicite (14 tests)`
+
+Checkpoints restants : tranche 2 (RED/GREEN/refactor) → tranche 3 (conflits, D2.1 validée) → tranche 4 (hors ligne/120 h) → `docs(lot9): final proof`.
 
 > Ce lot ne doit pas être annoncé livré tant que la section 2 n'est pas cochée par l'éditeur et que la section 9 n'est pas remplie avec des commandes réellement exécutées. GUI PySide6 = lot 11.
