@@ -15,12 +15,15 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from server.api.deps import get_db
+from server.models.paiement_abonnement import PaiementAbonnement
 from server.models.registre import Entreprise
 from server.services.paiement_abonnement import (
+    configurer_renouvellement_auto,
     enregistrer_evenement,
     enregistrer_paiement,
     exiger_secret_configure,
     marquer_traite,
+    renouveler_achat,
     verifier_signature_hmac,
 )
 
@@ -34,6 +37,24 @@ class WebhookResponse(BaseModel):
     evenement_id: str
     idempotent: bool
     message: str
+
+
+class PaiementManuelCreate(BaseModel):
+    entreprise_id: uuid.UUID
+    achat_type: str
+    achat_id: uuid.UUID
+    montant: float
+    devise: str
+    moyen: str
+    statut: str
+    cle_idempotence: uuid.UUID
+
+
+class RenouvellementAutoCreate(BaseModel):
+    achat_type: str
+    achat_id: uuid.UUID
+    automatique: bool
+    consentement: bool
 
 
 def _numero_paiement(db: Session) -> str:
@@ -137,3 +158,70 @@ async def webhook_avadapay(
         idempotent=not paiement_nouveau,
         message="Événement enregistré.",
     )
+
+
+@router.post("/paiements", status_code=status.HTTP_201_CREATED)
+def declarer_paiement(payload: PaiementManuelCreate, db: Session = Depends(get_db)):
+    """Déclare un paiement manuel ; ne renouvelle que si confirmé."""
+    if payload.achat_type not in ("abonnement", "extension"):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="achat_type doit être 'abonnement' ou 'extension'.",
+        )
+    confirme = payload.statut.lower() == "confirme"
+    paiement, nouveau = enregistrer_paiement(
+        db,
+        numero_paiement=_numero_paiement(db),
+        entreprise_id=payload.entreprise_id,
+        achat_type=payload.achat_type,
+        achat_id=payload.achat_id,
+        montant=payload.montant,
+        devise=payload.devise.upper(),
+        moyen=payload.moyen,
+        reference=None,
+        evenement_id="manuel-" + str(payload.cle_idempotence),
+        cle_idempotence=str(payload.cle_idempotence),
+        confirme=confirme,
+    )
+    if confirme and nouveau:
+        renouveler_achat(
+            db, achat_type=payload.achat_type, achat_id=payload.achat_id,
+        )
+    db.commit()
+    return {
+        "numero_paiement": paiement.numero_paiement,
+        "statut": paiement.statut.value,
+        "idempotent": not nouveau,
+    }
+
+
+@router.post("/renouvellement-auto")
+def renouvellement_auto(payload: RenouvellementAutoCreate, db: Session = Depends(get_db)):
+    """Active/désactive le renouvellement automatique d'un achat."""
+    actif = configurer_renouvellement_auto(
+        db,
+        achat_type=payload.achat_type,
+        achat_id=payload.achat_id,
+        automatique=payload.automatique,
+        consentement=payload.consentement,
+    )
+    db.commit()
+    return {"renouvellement_auto": actif}
+
+
+@router.get("/reconciliation")
+def reconciliation(entreprise_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Rapport d'écart par devise : aucune somme multi-devises."""
+    lignes = db.query(
+        PaiementAbonnement.devise,
+        PaiementAbonnement.statut,
+        PaiementAbonnement.montant,
+    ).filter(PaiementAbonnement.entreprise_id == entreprise_id).all()
+    totaux: dict[tuple[str, str], float] = {}
+    for devise, statut, montant in lignes:
+        cle = (devise, statut.value)
+        totaux[cle] = totaux.get(cle, 0.0) + float(montant)
+    return [
+        {"devise": devise, "statut": statut, "total": round(total, 2)}
+        for (devise, statut), total in sorted(totaux.items())
+    ]

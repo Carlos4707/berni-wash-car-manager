@@ -12,7 +12,7 @@ import hashlib
 import hmac
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -24,6 +24,8 @@ from server.models.paiement_abonnement import (
     StatutPaiement,
     TraitementWebhook,
 )
+from server.models.registre import Abonnement, Extension
+from shared.enums import StatutAbonnement
 
 logger = logging.getLogger(__name__)
 
@@ -137,3 +139,62 @@ def marquer_traite(db: Session, evenement: EvenementWebhook) -> None:
     evenement.statut_traitement = TraitementWebhook.TRAITE
     evenement.date_traitement = datetime.now(UTC)
     db.flush()
+
+
+def _achat(db: Session, achat_type: str, achat_id: uuid.UUID):
+    """Retourne l'achat (abonnement ou extension) ou None."""
+    if achat_type == "abonnement":
+        return db.get(Abonnement, achat_id)
+    if achat_type == "extension":
+        return db.get(Extension, achat_id)
+    return None
+
+
+def renouveler_achat(
+    db: Session,
+    *,
+    achat_type: str,
+    achat_id: uuid.UUID,
+    duree_jours: int = 30,
+) -> datetime:
+    """
+    Prolonge l'échéance d'un seul achat, sans toucher aux autres
+    (CDC V3 §5.3). Ne doit être appelé qu'après confirmation fiable.
+    """
+    achat = _achat(db, achat_type, achat_id)
+    if achat is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Achat introuvable.",
+        )
+    maintenant = datetime.now(UTC)
+    base = max(achat.date_echeance, maintenant)
+    achat.date_echeance = base + timedelta(days=duree_jours)
+    achat.statut = StatutAbonnement.ACTIF
+    db.flush()
+    return achat.date_echeance
+
+
+def configurer_renouvellement_auto(
+    db: Session,
+    *,
+    achat_type: str,
+    achat_id: uuid.UUID,
+    automatique: bool,
+    consentement: bool,
+) -> bool:
+    """Active/désactive le renouvellement automatique avec consentement explicite."""
+    if automatique and not consentement:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Le consentement explicite est requis pour le renouvellement automatique.",
+        )
+    achat = _achat(db, achat_type, achat_id)
+    if achat is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Achat introuvable.",
+        )
+    achat.renouvellement_auto = automatique
+    db.flush()
+    return automatique
