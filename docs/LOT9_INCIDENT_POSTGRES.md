@@ -38,8 +38,21 @@ par SIGTERM pendant des transactions (timeouts du harness), et le service a reç
 SIGKILL/SIGABRT successifs (drop-in systemd `10-timeout-abort.conf`). Le redémarrage
 échoue depuis, vraisemblablement sur un état de checkpoint/WAL incohérent.
 
-**Espace disque :** `/dev/sda3` 236 G, 29 G libres (88 % utilisé) — ce n'est pas une
-saturation disque globale. Le quota tmpfs utilisateur est de 3 Go avec 24 Mo utilisés.
+**Espace disque (diagnostic du 2026-12-05) :**
+- `df -h /var/lib/pgsql/data` → `/dev/sda3` 236 G, 29 G libres (88 % utilisé) ;
+- `df -i` → 0 inodes affichés (btrfs) ;
+- `sudo -u postgres quota -s` → « aucun » quota pour l'utilisateur postgres ;
+- `sudo findmnt -T /var/lib/pgsql/data` → **btrfs**, `/dev/sda3[/root]`,
+  options `rw,relatime,seclabel,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=256,subvol=/root` ;
+- `sudo touch /var/lib/pgsql/data/.test_ecriture` → **ECRITURE OK**.
+
+Donc : ni quota, ni disque plein global, ni filesystem en lecture seule, ni
+`postmaster.pid` obsolète. Le `ENOSPC` de PostgreSQL sur un renommage de 524 octets
+vient très probablement d'une **saturation des métadonnées btrfs** (les `df`
+classiques mesurent les données, pas les métadonnées). À confirmer avec
+`sudo btrfs filesystem usage /var/lib/pgsql/data`. Les ~1000 bases `tenant_*`
+créées par les tests du 2026-12-04 sont la cause la plus probable (piège déjà
+documenté dans `CLAUDE.md` §5).
 
 ## Ce qui a été fait de notre côté
 
