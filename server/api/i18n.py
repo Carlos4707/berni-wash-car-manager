@@ -10,12 +10,21 @@ from pydantic import BaseModel, field_validator
 from sqlalchemy.orm import Session
 
 from server.api.deps import exiger_permission, get_current_employe
-from server.i18n.catalogues import LANGUES, keys, meta
+from server.i18n.catalogues import (
+    LANGUES,
+    hash_catalogue,
+    keys,
+    messages,
+    meta,
+)
 from server.models.localisation import DeviseEntreprise, PreferenceLangue
 from server.models.registre import Tenant
 from server.models.tenant_base import Employe
 from server.schemas.i18n import (
+    CatalogueContenuResponse,
     CatalogueResponse,
+    LangueManifeste,
+    ManifesteResponse,
     PreferenceLangueCreate,
     PreferenceLangueResponse,
 )
@@ -51,6 +60,45 @@ def lire_catalogue(langue: str, auth: Auth = Depends(get_current_employe)):
         nom=donnees.get("nom", langue),
         revue=bool(donnees.get("revue", False)),
         cles=keys(langue),
+    )
+
+
+@router.get("/i18n/manifeste", response_model=ManifesteResponse)
+def manifeste_catalogues():
+    """
+    Manifeste public : langues disponibles et hash de contenu.
+
+    Aucun JWT requis : le client doit pouvoir afficher l'écran de
+    connexion dans la langue de l'utilisateur avant authentification.
+    Le client n'embarque aucun fichier de traduction.
+    """
+    langues = {}
+    for langue in LANGUES:
+        donnees = meta(langue)
+        langues[langue] = LangueManifeste(
+            nom=donnees.get("nom", langue),
+            revue=bool(donnees.get("revue", False)),
+            hash=hash_catalogue(langue),
+        )
+    return ManifesteResponse(langues=langues)
+
+
+@router.get("/i18n/catalogue/{langue}/contenu", response_model=CatalogueContenuResponse)
+def contenu_catalogue(langue: str, auth: Auth = Depends(get_current_employe)):
+    """Contenu complet d'un catalogue, sous JWT, pour le cache local du client."""
+    _emp, _tdb, _tenant = auth
+    if langue not in LANGUES:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Langue non disponible.",
+        )
+    donnees = meta(langue)
+    return CatalogueContenuResponse(
+        langue=langue,
+        nom=donnees.get("nom", langue),
+        revue=bool(donnees.get("revue", False)),
+        hash=hash_catalogue(langue),
+        messages=messages(langue),
     )
 
 

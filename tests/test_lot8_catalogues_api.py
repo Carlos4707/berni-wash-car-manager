@@ -13,8 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401, E402
-
+from lot6_fixtures import _nettoyer, client, contexte  # noqa: F401
 
 # ── Manifeste public (avant login) ───────────────────────────────────
 

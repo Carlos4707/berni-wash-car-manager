@@ -28,3 +28,22 @@ class CatalogueResponse(BaseModel):
     nom: str
     revue: bool
     cles: list[str] = Field(default_factory=list)
+
+
+class LangueManifeste(BaseModel):
+    nom: str
+    revue: bool
+    hash: str
+
+
+class ManifesteResponse(BaseModel):
+    langues: dict[str, LangueManifeste]
+    langue_referene: str = "fr"
+
+
+class CatalogueContenuResponse(BaseModel):
+    langue: str
+    nom: str
+    revue: bool
+    hash: str
+    messages: dict[str, str]

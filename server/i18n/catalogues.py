@@ -6,6 +6,7 @@ résolues depuis un catalogue JSON. Une clé ou une langue manquante
 retombe sur le français, puis sur la clé elle-même.
 """
 
+import hashlib
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -33,6 +34,20 @@ def meta(langue: str) -> dict:
 def keys(langue: str) -> list[str]:
     """Clés disponibles dans un catalogue."""
     return sorted(_charger(langue).get("messages", {}).keys())
+
+
+def messages(langue: str) -> dict[str, str]:
+    """Copie des messages d'un catalogue (jamais la structure interne)."""
+    return dict(_charger(langue).get("messages", {}))
+
+
+def hash_catalogue(langue: str) -> str:
+    """
+    Hash stable du contenu traduit : le client compare ce hash au sien
+    pour décider de rafraîchir son cache local (lot 9).
+    """
+    contenu = json.dumps(messages(langue), sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(contenu.encode("utf-8")).hexdigest()
 
 
 def traduire(langue: str, cle: str, **params) -> str:
