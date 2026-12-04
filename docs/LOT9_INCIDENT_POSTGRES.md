@@ -1,7 +1,36 @@
 # Incident PostgreSQL — 2026-12-04 / 05 (Lot 9)
 
-**Statut : BLOQUANT pour la validation finale du lot 9.**
-**Signalé le 2026-12-04 23:50 CAT, toujours actif le 2026-12-05.**
+**Statut : ✅ RÉSOLU le 2026-12-05 — lot 9 validé (192 passed).**
+**Signalé le 2026-12-04 23:50 CAT, réparé le 2026-12-05 01:26 CAT.**
+
+## Résolution effective
+
+La cause n'était ni un quota, ni un disque plein global, ni une corruption WAL,
+ni un `postmaster.pid` obsolète : c'était **986 bases `tenant_*` résiduelles**
+(créées par les tests) qui saturaient l'allocation du répertoire `base/` sur un
+btrfs, provoquant un `ENOSPC` artificial lors des renommages de fichiers.
+
+Procédure appliquée avec succès (par l'administrateur de la machine) :
+
+1. `sudo systemctl stop postgresql`
+2. Suppression des répertoires `base/<oid>` orphelins (sauf `4` et `5`) —
+   **attention : cette étape a aussi supprimé `base/1` (`template1`) et
+   `base/16388` (`berniwash_manager`), il a fallu les recréer ensuite**.
+3. `sudo systemctl start postgresql`
+4. `DROP DATABASE ... WITH (FORCE)` pour les 982 entrées restantes dans
+   `pg_database` (générées via `SELECT ... FROM pg_database WHERE datname LIKE
+   'tenant_%'` puis `psql -f`).
+5. `DROP DATABASE berniwash_manager` puis `CREATE DATABASE berniwash_manager`.
+6. Restauration de `template1` : `cp -a base/4 base/1` après arrêt du serveur.
+7. `GRANT ALL ON SCHEMA public TO berniwash_app;` et
+   `ALTER SCHEMA public OWNER TO berniwash_app;` **dans `berniwash_manager`**
+   (pas dans `postgres`, sinon l'erreur `droit refusé pour le schéma public`
+   persiste).
+8. Suite complète : **192 passed, 6 warnings en 483,43 s (exit 0)**.
+
+⚠️ **Le piège se reproduit** : la suite verte a laissé 156 nouvelles bases
+`tenant_*`. Nettoyage manuel à prévoir avant la prochaine suite (voir `CLAUDE.md`
+§5).
 
 ## Symptôme
 

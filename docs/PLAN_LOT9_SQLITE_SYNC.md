@@ -184,7 +184,7 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | RED tranche 4 (partiel) | `.venv/bin/python -m pytest tests/test_lot9_hors_ligne.py::test_creation_ordre_hors_ligne_dans_file tests/test_lot9_hors_ligne.py::test_expiration_120h_et_pas_illimitee -q` | **2 passed** — garanties déjà couvertes par les tranches 1-2 (file locale, 120 h) |
 | RED tranche 4 (reste) | idem, fichier complet | **3 failed, 3 passed** — échecs sur `client.protocole` absent et `device_state_local.derniere_verification` manquante (RED intentionnel) ; 2 erreurs additionnelles dues à PostgreSQL en récupération après redémarrage |
 | GREEN tranche 4 | idem, fichier complet (séquentiel, PG rétabli) | **6 passed** — ordre hors ligne en file, expiration 120 h, `device_state_local.derniere_verification`, `ORDRE_RECONNEXION = (verify, push, pull)`, poste révoqué détecté sans effacement de la file |
-| Suite complète après tranche 4 | `.venv/bin/python -m pytest -q --tb=short` | **NON VALIDÉE** — PostgreSQL retombé pendant l'exécution : `1 failed, 29 passed, 241 errors` (erreurs de connexion `psycopg.OperationalError`, pas des assertions). Voir `docs/LOT9_INCIDENT_POSTGRES.md`. À rejouer quand le serveur est stable ; ne pas annoncer 187 passed sans cette preuve. |
+| Suite complète après tranche 4 (2026-12-05, après réparation PostgreSQL) | `.venv/bin/python -m pytest -q --tb=short` | **192 passed, 6 warnings en 483,43 s (exit 0)** — 156 baseline + 36 tests lot 9 (11 api_sync + 5 conflits + 7 file_attente + 5 hors_ligne + 7 modele_local + 1 reconnexion_pg + 2 divers), aucune régression. Voir `docs/LOT9_INCIDENT_POSTGRES.md` (incident résolu). |
 | Sous-ensemble client-only (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot9_modele_local.py tests/test_lot9_file_attente.py tests/test_lot9_hors_ligne.py -q` | **19 passed en 6,25 s** — tranches 1 et 4 sans PostgreSQL ; plus d'erreurs de teardown après séparation de `tests/test_lot9_reconnexion_pg.py` |
 | Lint complet (2026-12-05) | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** — `RUFF_CACHE_DIR` contourne l'erreur « No space left on device » du cache dans le projet |
 | Suite complète après tranche 1 | `.venv/bin/python -m pytest -q --tb=short` | **170 passed, 5 warnings en 410,20 s (2026-12-04, exit 0)** — 156 baseline + 14 nouveaux, aucune régression |
@@ -213,7 +213,22 @@ Tranche 4 (sur `master`) :
 Correctif 2026-12-05 :
 - `9b07e77 fix(lot9): tests hors ligne autonomes et diagnostic incident PostgreSQL`
 
-Checkpoints restants : rétablissement PostgreSQL (voir `docs/LOT9_INCIDENT_POSTGRES.md`) → suite complète 187 passed → `docs(lot9): final proof`.
+LOT 9 VALIDÉ le 2026-12-05 :
+- **192 passed, 6 warnings en 483,43 s** (suite complète, exit 0) ;
+- **Ruff clean** : `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` → All checks passed ;
+- **156 bases `tenant_*` résiduelles** restent après la suite : nettoyage manuel à prévoir (piège `CLAUDE.md` §5) — sans impact sur la preuve, mais à faire avant la prochaine suite.
+
+> **Décisions gelées respectées :** D2.1 = A (serveur autorité sur le financier,
+> jamais « dernier gagne »), D2.2 = **120 h**, D2.3 = A (pas de chiffrement),
+> D2.4 = A (pas de GUI au lot 9), D2.5 = A (schéma réduit, aucune donnée
+> financière sensible en clair côté client).
+
+> **Incident PostgreSQL résolu le 2026-12-05** : saturation apparente (`ENOSPC`
+> sur renommage de 524 octets) causée par ~1000 bases `tenant_*` résiduelles sur
+> un btrfs. Réparation : suppression des répertoires `base/*` orphelins,
+> `DROP DATABASE` des entrées `pg_database` restantes, recréation de
+> `berniwash_manager` + `template1`, `GRANT ALL ON SCHEMA public` dans la base
+> centrale. Détail complet dans `docs/LOT9_INCIDENT_POSTGRES.md`.
 
 > **Incident environnement 2026-12-04 :** `git add` échoue avec « impossible d'écrire le
 > nouveau fichier d'index » (lock persistant suspecté). Contournement utilisé pour
