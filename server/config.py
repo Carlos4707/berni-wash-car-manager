@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     # ── Provisioning tenant ──────────────────────────────────────
     tenant_db_prefix: str = "tenant_"
 
+    # ── AvadaPay (lot 7) ─────────────────────────────────────────
+    # Vide par défaut : les tests l'injectent, la production le lit dans .env.
+    avadapay_webhook_secret: str = ""
+
     # ── Propriétés dérivées ──────────────────────────────────────
 
     @property
@@ -76,6 +80,15 @@ class Settings(BaseSettings):
     @property
     def is_development(self) -> bool:
         return self.app_env == "development"
+
+    def __repr__(self) -> str:
+        """Masque les secrets : une traceback ne doit jamais les exposer."""
+        champs = (
+            "app_name", "app_env", "db_host", "db_port", "db_name", "db_user",
+            "jwt_algorithm", "tenant_db_prefix",
+        )
+        valeurs = ", ".join(f"{c}={getattr(self, c)!r}" for c in champs)
+        return f"Settings({valeurs}, secrets=<masqués>)"
 
 
 settings = Settings()
