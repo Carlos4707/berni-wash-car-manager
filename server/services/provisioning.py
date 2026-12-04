@@ -90,6 +90,7 @@ def appliquer_schema_tenant(nom_base: str) -> None:
     # Import des modèles tenant pour create_all (y compris Lots 3, 4, 5 et 6)
     import server.models.commission
     import server.models.finance
+    import server.models.synchronisation
     import server.models.tenant_base  # noqa: F401 — enregistre toutes les tables
     from server.models.tenant_base import TenantBase
 

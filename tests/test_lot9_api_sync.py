@@ -105,7 +105,7 @@ def test_push_operation_valide_acceptee_avec_audit(contexte_sync, client):
     reponse = client.post("/api/sync/push", headers=headers, json={"operations": [op]})
     assert reponse.status_code == 200, reponse.text
     resultats = reponse.json()["resultats"]
-    assert resultats[0]["etat"] == "ACCEPTEE"
+    assert resultats[0]["etat"] == "APPLIQUE"
 
 
 def test_rejeu_meme_operation_ne_cree_pas_doublon(contexte_sync, client):
@@ -207,7 +207,11 @@ def test_isolation_deux_tenants(client, contexte_sync):
 def test_sans_jwt_refuse(client):
     """Toutes les routes /api/sync/* exigent un JWT."""
     for chemin in ("/api/sync/push", "/api/sync/pull", "/api/sync/etat", "/api/sync/checkpoint"):
-        reponse = client.get(chemin) if chemin != "/api/sync/push" else client.post(chemin, json={})
+        reponse = (
+            client.get(chemin)
+            if chemin in ("/api/sync/pull", "/api/sync/etat")
+            else client.post(chemin, json={})
+        )
         assert reponse.status_code in (401, 403), chemin
 
 

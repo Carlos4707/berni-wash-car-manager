@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # Importer toutes les définitions de tables tenant
 import server.models.commission
 import server.models.finance
+import server.models.synchronisation
 import server.models.tenant_base  # noqa: F401
 from server.core.database import CentralSessionLocal
 from server.core.tenant_db import (

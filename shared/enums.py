@@ -98,3 +98,29 @@ QUOTAS_FORFAIT: dict[TypeForfait, int | None] = {
 class Produit(str, enum.Enum):
     """Produits logiciels édités par BERNIWEGI TECHNOLOGY."""
     BERNI_WASH = "berni-wash"
+
+
+# ── Synchronisation (Lot 9) ────────────────────────────────────────
+
+class EtatOperationSync(str, enum.Enum):
+    """Résultat du traitement d'une opération poussée par un poste."""
+
+    RECU = "RECU"
+    APPLIQUE = "APPLIQUE"
+    DOUBLON = "DOUBLON"
+    CONFLIT = "CONFLIT"
+    REJETE = "REJETE"
+    EN_ATTENTE = "EN_ATTENTE"
+
+
+class StatutDevice(str, enum.Enum):
+    """État de synchronisation affiché pour un poste."""
+
+    EN_LIGNE = "EN_LIGNE"
+    HORS_LIGNE = "HORS_LIGNE"
+    CONFLIT = "CONFLIT"
+    REVOQUE = "REVOQUE"
+
+
+# Décision D2.2 (éditeur, 2026-12-04) : durée maximale hors ligne.
+DUREE_HORS_LIGNE_HEURES = 120
