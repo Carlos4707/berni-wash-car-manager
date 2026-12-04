@@ -161,6 +161,7 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | Dérive schéma local/serveur | `version_schema` dans checkpoint et `parametres`, refus explicite si incompatible. |
 | Cache i18n périmé | Hash vérifié à chaque pull, repli `fr`. |
 | Tests sur base réelle | Fixtures `TRUNCATE CASCADE`, avertissement `CLAUDE.md` §5. |
+| Tests PostgreSQL concurrents | Ne jamais lancer une suite complète et un test ciblé en parallèle : deadlock détecté le 2026-12-04 sur la table `tenants` (le test ciblé attendait un ShareLock sur la transaction de la suite). Séquencer les exécutions. |
 | GUI inexistant | Périmètre explicite, D2.4, README mis à jour. |
 
 ## 9. Preuve RED / GREEN
@@ -180,7 +181,8 @@ Ne pas squasher avant d'avoir rempli la section 9.
 | Refactor tranche 2 | idem | **11 passed** — `entity_id` réel renvoyé par le pull (au lieu d'un UUID aléatoire) |
 | RED tranche 3 | `.venv/bin/python -m pytest tests/test_lot9_conflits.py -q --tb=short` | **2 failed, 3 passed** — 404 sur `POST /api/sync/conflit/{id}` (D2.1 validée, blocage levé) |
 | GREEN tranche 3 | idem | **5 passed** — conflit détecté sans écrasement (2 clients distincts conservés), opération financière sans permission `REJETE`, décision admin tracée dans `JournalAudit`, laveur refusé 403, UUID malformé 422 |
-| RED tranche 4 | `.venv/bin/python -m pytest tests/test_lot9_hors_ligne.py -q` | *à remplir* |
+| RED tranche 4 (partiel) | `.venv/bin/python -m pytest tests/test_lot9_hors_ligne.py::test_creation_ordre_hors_ligne_dans_file tests/test_lot9_hors_ligne.py::test_expiration_120h_et_pas_illimitee -q` | **2 passed** — garanties déjà couvertes par les tranches 1-2 (file locale, 120 h) |
+| RED tranche 4 (reste) | idem, fichier complet | *à remplir après la suite complète en cours — ne pas lancer de tests PostgreSQL en parallèle (deadlock détecté le 2026-12-04)* |
 | GREEN tranche 4 | idem | *à remplir* |
 | Suite complète après tranche 1 | `.venv/bin/python -m pytest -q --tb=short` | **170 passed, 5 warnings en 410,20 s (2026-12-04, exit 0)** — 156 baseline + 14 nouveaux, aucune régression |
 | Suite complète après tranche 2 | `.venv/bin/python -m pytest -q --tb=short` | **181 passed, 5 warnings en 488,37 s (2026-12-04, exit 0)** — 170 + 11 nouveaux, aucune régression |
