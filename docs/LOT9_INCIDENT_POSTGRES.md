@@ -54,36 +54,72 @@ saturation disque globale. Le quota tmpfs utilisateur est de 3 Go avec 24 Mo uti
 
 ## Commandes à exécuter par un administrateur (sudo)
 
-1. Lire la vraie cause (la trace de systemd est tronquée au moment de la redirection) :
-   ```bash
-   sudo tail -100 /var/lib/pgsql/data/log/postgresql-*.log
-   ```
+### Étape 1 — Lire la vraie cause (impératif)
 
-2. Tenter un démarrage manuel pour voir l'erreur en direct :
-   ```bash
-   sudo -u postgres /usr/bin/postgres -D /var/lib/pgsql/data
-   ```
+Le `journalctl -u postgresql` ne contient que la redirection des traces vers
+`pgdata/log/` : il ne dit **pas** pourquoi `postgres` sort avec code 1.
+La cause est dans le fichier de log réel :
 
-3. Selon le message :
-   - Si PostgreSQL indique un WAL corrompu ou un checkpoint invalide, **sauvegarder
-     d'abord** le répertoire de données :
-     ```bash
-     sudo cp -a /var/lib/pgsql/data /var/lib/pgsql/data.backup-20261205
-     ```
-     Puis seulement si le diagnostic le confirme :
-     ```bash
-     sudo -u postgres /usr/bin/pg_resetwal -D /var/lib/pgsql/data
-     sudo systemctl restart postgresql
-     ```
-   - Si le message est un problème de droits/fichier temporaire, corriger le
-     propriétaire (`chown -R postgres:postgres /var/lib/pgsql/data`) puis redémarrer.
-   - En dernier recours, restaurer depuis une sauvegarde antérieure au 2026-12-04.
+```bash
+sudo ls -lt /var/lib/pgsql/data/log/
+sudo tail -120 /var/lib/pgsql/data/log/postgresql-*.log
+sudo journalctl -u postgresql --since '2026-12-05 00:00' --no-pager | grep -i -E 'error|FATAL|PANIC|could not|invalid|corrupt'
+```
 
-4. Vérifier le rétablissement :
-   ```bash
-   pg_isready -h 127.0.0.1 -p 5432
-   # doit répondre : 127.0.0.1:5432 - accepting connections
-   ```
+Rechercher notamment : `could not rename file "pg_replorigin"`, `invalid checkpoint`,
+`could not open file "pg_wal/..."`, `lock file "postmaster.pid" already exists`,
+`requested timeline ... is not a child of this server's history`.
+
+### Étape 2 — Tenter un démarrage manuel (erreur en direct)
+
+```bash
+sudo -u postgres /usr/bin/postgres -D /var/lib/pgsql/data
+```
+
+Le message affiché juste avant la sortie est le vrai diagnostic. Couper avec Ctrl-C.
+
+### Étape 2bis — Correctifs non destructifs à essayer AVANT pg_resetwal
+
+Le stack trace du 04/12 pointe sur `CheckPointReplicationOrigin` → `durable_rename`.
+Après des SIGKILL, ce sont souvent des fichiers temporaires/pids obsolètes :
+
+```bash
+# 1. Sauvegarde (toujours)
+sudo cp -a /var/lib/pgsql/data /var/lib/pgsql/data.backup-20261205
+
+# 2. Fichier PID obsolète (si le message dit "lock file already exists")
+sudo -u postgres rm -f /var/lib/pgsql/data/postmaster.pid
+
+# 3. Fichiers temporaires de checkpoint laissés par le crash
+sudo -u postgres bash -c 'ls -la /var/lib/pgsql/data/pg_wal/ | grep -E "\.tmp$|pg_temp"'
+
+# 4. Droits (si le message est un refus d'accès)
+sudo chown -R postgres:postgres /var/lib/pgsql/data
+sudo chmod 700 /var/lib/pgsql/data
+
+# 5. Redémarrage
+sudo systemctl restart postgresql
+pg_isready -h 127.0.0.1 -p 5432
+```
+
+### Étape 3 — Seulement si l'étape 2bis échoue
+
+Si (et seulement si) le log confirme un WAL corrompu ou un checkpoint invalide,
+après la sauvegarde faite à l'étape 2bis :
+
+```bash
+sudo -u postgres /usr/bin/pg_resetwal -D /var/lib/pgsql/data
+sudo systemctl restart postgresql
+```
+
+En dernier recours, restaurer depuis une sauvegarde antérieure au 2026-12-04.
+
+### Étape 4 — Vérifier le rétablissement
+
+```bash
+pg_isready -h 127.0.0.1 -p 5432
+# doit répondre : 127.0.0.1:5432 - accepting connections
+```
 
 ## Validation finale à exécuter après rétablissement
 
