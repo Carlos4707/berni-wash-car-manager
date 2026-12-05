@@ -10,7 +10,17 @@ import uuid
 
 import pytest
 
+from server.core.database import central_engine
+from server.models.base import Base
 from tests.lot6_fixtures import client, contexte  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def _tables_support():
+    """Crée les tables support du registre (TestClient sans lifespan)."""
+    import server.models.registre  # tables FK cibles d'abord
+    import server.models.support  # noqa: F401 — enregistre les tables
+    Base.metadata.create_all(bind=central_engine, checkfirst=True)
 
 
 @pytest.fixture

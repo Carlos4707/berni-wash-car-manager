@@ -151,8 +151,9 @@ Ne pas squasher les checkpoints avant d'avoir rempli la section 7.
 | Nettoyage préflight (2026-12-05) | `psql ... SELECT datname FROM pg_database WHERE datname LIKE 'tenant_%'` puis `DROP DATABASE ... WITH (FORCE)` pour 156 bases | **156 bases supprimées, décompte final = 0** |
 | Baseline (2026-12-05, exécutée) | `.venv/bin/python -m pytest -q --tb=short` | **192 passed, 6 warnings en 734,28 s (exit 0)** — lots 0-9, aucune régression. Suite séquentielle après nettoyage. |
 | Lint baseline (2026-12-05, exécuté) | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 1 | *à remplir* | *à remplir* |
-| GREEN tranche 1 | *à remplir* | *à remplir* |
+| RED tranche 1 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_support.py -q --tb=short` | **15 failed** — `ModuleNotFoundError: server.models.support`, `ImportError: CanalSupport`, 404 sur `/api/support/tickets` (`KeyError: 'id'`), 401 au lieu de 401/403 attendus. Cause intentionnelle : aucun code support. |
+| GREEN tranche 1 (2026-12-05) | idem | **15 passed en 49,69 s** — tables centrales, enums additifs, 3 canaux, résumé d'appel, cycle complet, Tableau de bord, transition invalide 409 sans mutation, escalade tracée, UUID 422, JWT 401, sans permission 403, isolation inter-tenant 404. |
+| Lint après tranche 1 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | RED tranche 2 | *à remplir* | *à remplir* |
 | GREEN tranche 2 | *à remplir* | *à remplir* |
 | RED tranche 3 | *à remplir* | *à remplir* |

@@ -124,3 +124,47 @@ class StatutDevice(str, enum.Enum):
 
 # Décision D2.2 (éditeur, 2026-12-04) : durée maximale hors ligne.
 DUREE_HORS_LIGNE_HEURES = 120
+
+
+# ── Assistance et supervision (Lot 10) ─────────────────────────────
+
+class CanalSupport(str, enum.Enum):
+    """Canaux d'entrée des demandes d'assistance (CDC V3 §12)."""
+
+    ESPACE_CLIENT = "ESPACE_CLIENT"
+    EMAIL = "EMAIL"
+    TELEPHONE = "TELEPHONE"
+
+
+class EtatTicket(str, enum.Enum):
+    """Cycle de vie d'un ticket d'assistance (CDC V3 §12)."""
+
+    NOUVELLE = "NOUVELLE"
+    EN_COURS = "EN_COURS"
+    EN_ATTENTE_CLIENT = "EN_ATTENTE_CLIENT"
+    ESCALADEE = "ESCALADEE"
+    RESOLUE = "RESOLUE"
+    FERMEE = "FERMEE"
+
+
+class RoleSupport(str, enum.Enum):
+    """Rôle fonctionnel d'un intervenant support (D3.3)."""
+
+    ADMINISTRATEUR_PRINCIPAL = "ADMINISTRATEUR_PRINCIPAL"
+    AGENT_SUPPORT = "AGENT_SUPPORT"
+    TECHNICIEN = "TECHNICIEN"
+
+
+# Transitions autorisées : aucune fusion silencieuse, aucun saut d'état.
+TRANSITIONS_TICKET: dict[EtatTicket, frozenset[EtatTicket]] = {
+    EtatTicket.NOUVELLE: frozenset({EtatTicket.EN_COURS, EtatTicket.ESCALADEE}),
+    EtatTicket.EN_COURS: frozenset({
+        EtatTicket.EN_ATTENTE_CLIENT,
+        EtatTicket.RESOLUE,
+        EtatTicket.ESCALADEE,
+    }),
+    EtatTicket.EN_ATTENTE_CLIENT: frozenset({EtatTicket.EN_COURS}),
+    EtatTicket.ESCALADEE: frozenset({EtatTicket.EN_COURS, EtatTicket.RESOLUE}),
+    EtatTicket.RESOLUE: frozenset({EtatTicket.FERMEE, EtatTicket.EN_COURS}),
+    EtatTicket.FERMEE: frozenset(),
+}

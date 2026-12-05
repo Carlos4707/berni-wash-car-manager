@@ -153,8 +153,11 @@ def test_sans_permission_403(client, contexte_support):
     # Laveur dans le même tenant et on se connecte avec lui pour vérifier le
     # contrôle fin de permission.
     laveur = client.post("/api/tenant/employes", headers=headers, json={
-        "code_employe": "LAVEUR40", "nom": "Laveur", "postnom": "Support",
-        "mot_de_passe": "secret123", "role_nom": "Laveur",
+        "cle_entreprise": cle,
+        "employe": {
+            "code_employe": "LAVEUR40", "nom": "Laveur", "postnom": "Support",
+            "mot_de_passe": "secret123", "role_nom": "Laveur",
+        },
     })
     assert laveur.status_code == 201, laveur.text
     rep = client.post("/api/tenant/login", json={

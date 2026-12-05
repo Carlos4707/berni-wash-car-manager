@@ -101,10 +101,12 @@ def appliquer_schema_tenant(nom_base: str) -> None:
     from server.services.permissions_finance import assurer_permissions_finance
     from server.services.permissions_lot6 import assurer_permissions_lot6
     from server.services.permissions_lot8 import assurer_permissions_lot8
+    from server.services.permissions_lot10 import assurer_permissions_lot10
     with Session(engine) as tdb:
         assurer_permissions_finance(tdb)
         assurer_permissions_lot6(tdb)
         assurer_permissions_lot8(tdb)
+        assurer_permissions_lot10(tdb)
 
     logger.info("Schéma initial appliqué sur %s.", nom_base)
 
