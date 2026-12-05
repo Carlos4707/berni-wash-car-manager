@@ -70,8 +70,9 @@ Checkpoints : un commit `test:` par tranche (RED validé) puis un commit `fix:`/
 | RED tranche 1 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_contrat_sync.py -q --tb=short` | **4 failed** — `assert 'EN_LIGNE' == 'REVOQUE'` (2x, `machine_active` inexistant), `TypeError: pousser() got an unexpected keyword argument 'machine_id'`, idem pour `tirer`. Cause intentionnelle : contrat client/serveur divergente. |
 | GREEN tranche 1 (2026-12-05) | idem | **4 passed en 0,02 s** — révocation détectée via `valide`/`statut_machine` (file conservée), push mappe `machine_id` + `horodatage_client` vers `OperationSyncEntree`, pull transmet `machine_id`. Aucune route serveur modifiée. Non-régression lot 9 : **13 passed** (`test_lot9_hors_ligne.py`, `test_lot9_modele_local.py`, `test_lot9_reconnexion_pg.py`). |
 | Lint tranche 1 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 2 | *à remplir* | *à remplir* |
-| GREEN tranche 2 | *à remplir* | *à remplir* |
+| RED tranche 2 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_session.py -q --tb=line` | **4 failed** — `ModuleNotFoundError: No module named 'client.gui'` (cause intentionnelle : briques GUI absentes). |
+| GREEN tranche 2 (2026-12-05) | idem | **4 passed en 0,34 s** — JWT en mémoire (`__slots__`, `repr` masqué, `effacer()`), Bearer ajouté par `TransportHttp`, aucun en-tête sans session, rien sur disque. |
+| Lint tranche 2 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | RED tranche 3 | *à remplir* | *à remplir* |
 | GREEN tranche 3 | *à remplir* | *à remplir* |
 | RED tranche 4 | *à remplir* | *à remplir* |
