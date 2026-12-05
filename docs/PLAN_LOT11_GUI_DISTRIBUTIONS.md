@@ -73,8 +73,9 @@ Checkpoints : un commit `test:` par tranche (RED validé) puis un commit `fix:`/
 | RED tranche 2 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_session.py -q --tb=line` | **4 failed** — `ModuleNotFoundError: No module named 'client.gui'` (cause intentionnelle : briques GUI absentes). |
 | GREEN tranche 2 (2026-12-05) | idem | **4 passed en 0,34 s** — JWT en mémoire (`__slots__`, `repr` masqué, `effacer()`), Bearer ajouté par `TransportHttp`, aucun en-tête sans session, rien sur disque. |
 | Lint tranche 2 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 3 | *à remplir* | *à remplir* |
-| GREEN tranche 3 | *à remplir* | *à remplir* |
+| RED tranche 3 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_i18n_cache.py -q --tb=line` | **3 failed, 1 passed** — `ModuleNotFoundError: No module named 'client.gui.i18n'` ; le test « aucun JSON dans client/ » passe déjà. |
+| GREEN tranche 3 (2026-12-05) | idem | **4 passed en 0,05 s** — manifeste public → hash SHA-256 des messages triés (contrat serveur) → `cache_i18n`, hash invalide refusé, langue inconnue → repli `fr`, zéro catalogue JSON embarqué dans `client/`. |
+| Lint tranche 3 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | RED tranche 4 | *à remplir* | *à remplir* |
 | GREEN tranche 4 | *à remplir* | *à remplir* |
 | RED tranche 5 | *à remplir* | *à remplir* |
