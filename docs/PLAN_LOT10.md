@@ -160,8 +160,9 @@ Ne pas squasher les checkpoints avant d'avoir rempli la section 7.
 | RED tranche 3 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_supervision.py -q --tb=line` | **5 failed, 1 passed** — 404 sur `/api/supervision/*`, 401 au lieu de 403. Cause intentionnelle : routeur absent. |
 | GREEN tranche 3 (2026-12-05) | idem | **6 passed en 14,45 s** — liste tenants sans secret, base technique tronquée ≤ 16, UUID malformé 422, tenant inconnu 404, compteurs pool sans DSN, 403 sans permission, 401 sans JWT. Aucune écriture. |
 | Lint tranche 3 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 4 | *à remplir* | *à remplir* |
-| GREEN tranche 4 | *à remplir* | *à remplir* |
+| RED tranche 4 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_sauvegarde.py -q --tb=line` | **7 failed, 1 passed** — `ModuleNotFoundError: scripts.sauvegarder_tenants` / `scripts.restaurer_tenant`, scripts absents ; `pg_dump` disponible (1 test passe). |
+| GREEN tranche 4 (2026-12-05) | idem | **8 passed en 1,02 s** — scripts livrés, SHA-256 stable, nom de fichier sans secret, refus base centrale et tenant non désigné, cible `_test` acceptée, aucun secret en dur, `pg_dump` disponible. |
+| Lint tranche 4 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |
 | Lint final | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | *à remplir* |
 

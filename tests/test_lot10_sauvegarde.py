@@ -7,7 +7,6 @@ Aucun test ne touche à une base contenant des données réelles.
 
 import hashlib
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -78,6 +77,6 @@ def test_pg_dump_disponible():
     """L'outil PostgreSQL pg_dump est requis pour la sauvegarde."""
     resultat = subprocess.run(
         ["bash", "-lc", "command -v pg_dump"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, check=False,
     )
     assert resultat.returncode == 0, "pg_dump introuvable"

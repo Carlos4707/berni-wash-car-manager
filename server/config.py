@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     # ── Mises à jour (lot 8) ───────────────────────────────────────
     version_signature_secret: str = ""
 
+    # ── Sauvegardes (lot 10, D3.4) ─────────────────────────────────
+    sauvegarde_dir: str = "/tmp/opencode/berniwash_sauvegardes"
+    sauvegarde_retention_jours: int = 7
+
     # ── Propriétés dérivées ──────────────────────────────────────
 
     @property
