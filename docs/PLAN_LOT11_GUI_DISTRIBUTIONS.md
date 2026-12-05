@@ -67,8 +67,9 @@ Checkpoints : un commit `test:` par tranche (RED validé) puis un commit `fix:`/
 | Audit initial | lecture des docs + exploration du dépôt + grep | `docs/LOT11_AUDIT.md` créé — aucun GUI, PySide6 absent, 3 divergences de contrat, aucun script de build |
 | Baseline (2026-12-05, déjà exécutée au lot 10) | `.venv/bin/python -m pytest -q --tb=short` | **225 passed, 6 warnings en 967,13 s (exit 0)** |
 | Lint baseline | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 1 | *à remplir* | *à remplir* |
-| GREEN tranche 1 | *à remplir* | *à remplir* |
+| RED tranche 1 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_contrat_sync.py -q --tb=short` | **4 failed** — `assert 'EN_LIGNE' == 'REVOQUE'` (2x, `machine_active` inexistant), `TypeError: pousser() got an unexpected keyword argument 'machine_id'`, idem pour `tirer`. Cause intentionnelle : contrat client/serveur divergente. |
+| GREEN tranche 1 (2026-12-05) | idem | **4 passed en 0,02 s** — révocation détectée via `valide`/`statut_machine` (file conservée), push mappe `machine_id` + `horodatage_client` vers `OperationSyncEntree`, pull transmet `machine_id`. Aucune route serveur modifiée. Non-régression lot 9 : **13 passed** (`test_lot9_hors_ligne.py`, `test_lot9_modele_local.py`, `test_lot9_reconnexion_pg.py`). |
+| Lint tranche 1 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | RED tranche 2 | *à remplir* | *à remplir* |
 | GREEN tranche 2 | *à remplir* | *à remplir* |
 | RED tranche 3 | *à remplir* | *à remplir* |
