@@ -265,21 +265,29 @@ Le projet avance par lots.
 | 8 | Internationalisation (devises, 4 langues, mises à jour) | Implémenté |
 | 9 | SQLite locale et synchronisation | Implémenté (192 tests) |
 | 10 | Assistance, supervision, sauvegardes | Implémenté (225 tests) |
-| 11 | Recette finale et distributions Windows/Linux | À faire |
+| 11 | Recette finale et distributions Windows/Linux | Implémenté (247 tests, recette Windows à faire par le collègue) |
 
-La suite de tests couvre 225 tests (lots 1 à 10) et `ruff check` ne signale aucune
+La suite de tests couvre 247 tests (lots 1 à 11) et `ruff check` ne signale aucune
 erreur (dernière vérification : 2026-12-05). Les preuves TDD sont dans
 [PLAN_LOT5_FINANCES.md](docs/PLAN_LOT5_FINANCES.md),
 [PLAN_LOT6_COMMISSIONS.md](docs/PLAN_LOT6_COMMISSIONS.md),
 [PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md](docs/PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md),
 [PLAN_LOT8_I18N.md](docs/PLAN_LOT8_I18N.md),
-[PLAN_LOT9_SQLITE_SYNC.md](docs/PLAN_LOT9_SQLITE_SYNC.md) et
-[PLAN_LOT10.md](docs/PLAN_LOT10.md).
+[PLAN_LOT9_SQLITE_SYNC.md](docs/PLAN_LOT9_SQLITE_SYNC.md),
+[PLAN_LOT10.md](docs/PLAN_LOT10.md) et
+[PLAN_LOT11_GUI_DISTRIBUTIONS.md](docs/PLAN_LOT11_GUI_DISTRIBUTIONS.md).
 
 **Lot 10 :** assistance centralisée (tickets, états, escalade), diagnostic support
 expurgé (liste blanche, aucun secret), supervision lecture seule des tenants et
 des pools, sauvegardes `pg_dump` par tenant avec restauration sur base de test
 uniquement. Décisions gelées : [DECISION_LOT10.md](docs/DECISION_LOT10.md).
+
+**Lot 11 :** GUI PySide6 (login, état de synchronisation, cache i18n servi via API,
+support/diagnostic), session JWT en mémoire, correctifs du contrat de synchronisation,
+packaging Linux et Windows. PySide6 figé en 6.12.1 (`requirements-gui.txt`).
+Le build Windows et sa recette restent **à exécuter par le collègue sur son poste**
+([LOT11_RECETTE_WINDOWS.md](docs/LOT11_RECETTE_WINDOWS.md)) : les tests locaux Linux
+ne prouvent pas l'acceptation sur Windows. Décisions : [DECISION_LOT11.md](docs/DECISION_LOT11.md).
 
 Points encore ouverts : intégration AvadaPay en sandbox, relecture des traductions,
 rapports avancés, conversion de devises, notifications, client graphique PySide6 et

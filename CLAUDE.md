@@ -9,9 +9,9 @@
 - **Produit :** Berni-Wash Car Manager — plateforme SaaS de gestion de centres de lavage automobile.
 - **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
 - **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
-- **Dernier checkpoint validé :** lot 10 finalisé (assistance, supervision, sauvegardes).
-  - **225 tests PASS** (lot 10 validé le 2026-12-05 : `225 passed, 6 warnings en 967,13 s`, exit 0, baseline 192 + 33), `ruff check` clean.
-  - Lot 10 : `docs/DECISION_LOT10.md` (D3.1=A, D3.2=A, D3.3=A, D3.4=A, D3.5 liste blanche), audit `docs/LOT10_AUDIT.md`, preuve TDD `docs/PLAN_LOT10.md`. Tickets centraux, diagnostic expurgé, supervision lecture seule, `pg_dump` par tenant + restauration base de test uniquement.
+- **Dernier checkpoint validé :** lot 11 finalisé (GUI PySide6, recette, distributions).
+  - **247 tests PASS** (lot 11 validé le 2026-12-05 : `247 passed, 6 warnings en 595,13 s`, exit 0, baseline 225 + 22), `ruff check` clean.
+  - Lot 11 : `docs/DECISION_LOT11.md` (D4.1=A, D4.2=A, D4.3=A, D4.5 PySide6 6.12.1 figé), audit `docs/LOT11_AUDIT.md`, preuve `docs/PLAN_LOT11_GUI_DISTRIBUTIONS.md`. Correctifs contrat sync, session JWT mémoire, cache i18n, écrans PySide6, packaging Linux/Windows. Recette Windows **à exécuter par le collègue** (`docs/LOT11_RECETTE_WINDOWS.md`) : non performée ici.
   - Branche de travail : `master`.
 - **Lot 9 — décisions gelées le 2026-12-04** (`docs/DECISION_LOT9.md`, signé éditeur) :
   D2.1 = A (serveur autorité sur le financier, jamais « dernier gagne ») ;
@@ -48,7 +48,7 @@
 | 8 | Internationalisation (devises, 4 langues, mises à jour) | **Implémenté (150 tests)** |
 | 9 | SQLite locale et synchronisation | **Implémenté et validé (192 tests PASS, 2026-12-05)** — voir `docs/PLAN_LOT9_SQLITE_SYNC.md` et `docs/LOT9_INCIDENT_POSTGRES.md` |
 | 10 | Assistance, supervision, sauvegardes | **Implémenté et validé (225 tests PASS, 2026-12-05)** — voir `docs/DECISION_LOT10.md`, `docs/LOT10_AUDIT.md` et `docs/PLAN_LOT10.md` |
-| 11 | Recette finale et distributions Windows/Linux | À faire |
+| 11 | Recette finale et distributions Windows/Linux | **Implémenté et validé localement (247 tests PASS, 2026-12-05)** — GUI PySide6, packaging Linux/Windows ; recette Windows à exécuter par le collègue (`docs/LOT11_RECETTE_WINDOWS.md`) |
 
 ## 2. Décisions gelées (ne pas re-débattre sans l'éditeur)
 
