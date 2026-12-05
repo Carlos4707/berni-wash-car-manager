@@ -19,9 +19,10 @@ def test_etat_sync_depuis_device_state_local(tmp_path):
     base.connexion.execute(
         "INSERT INTO device_state_local "
         "(device_id, tenant_id, installation_id, statut, derniere_sync_at, "
-        " date_expiration_autorisation) VALUES (?, ?, ?, ?, ?, ?)",
+        " schema_version_local, date_expiration_autorisation) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
         ("device-11", "tenant-11", "POSTE-11", "HORS_LIGNE",
-         "2026-12-05T10:00:00+00:00", "2026-12-10T10:00:00+00:00"),
+         "2026-12-05T10:00:00+00:00", 1, "2026-12-10T10:00:00+00:00"),
     )
     base.connexion.commit()
     etat = lire_etat(base)
@@ -41,8 +42,8 @@ def test_expiration_120h_bloque_ecritures(tmp_path):
     base.connexion.execute(
         "INSERT INTO device_state_local "
         "(device_id, tenant_id, installation_id, statut, "
-        " date_expiration_autorisation) VALUES (?, ?, ?, ?, ?)",
-        ("device-11", "tenant-11", "POSTE-11", "HORS_LIGNE", expire),
+        " schema_version_local, date_expiration_autorisation) VALUES (?, ?, ?, ?, ?, ?)",
+        ("device-11", "tenant-11", "POSTE-11", "HORS_LIGNE", 1, expire),
     )
     base.connexion.commit()
     assert peut_ecrire(base) is False

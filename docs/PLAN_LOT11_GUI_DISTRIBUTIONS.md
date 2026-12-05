@@ -76,8 +76,9 @@ Checkpoints : un commit `test:` par tranche (RED validé) puis un commit `fix:`/
 | RED tranche 3 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_i18n_cache.py -q --tb=line` | **3 failed, 1 passed** — `ModuleNotFoundError: No module named 'client.gui.i18n'` ; le test « aucun JSON dans client/ » passe déjà. |
 | GREEN tranche 3 (2026-12-05) | idem | **4 passed en 0,05 s** — manifeste public → hash SHA-256 des messages triés (contrat serveur) → `cache_i18n`, hash invalide refusé, langue inconnue → repli `fr`, zéro catalogue JSON embarqué dans `client/`. |
 | Lint tranche 3 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 4 | *à remplir* | *à remplir* |
-| GREEN tranche 4 | *à remplir* | *à remplir* |
+| RED tranche 4 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_etat_sync.py tests/test_gui_support_diagnostic.py -q --tb=line` | **6 failed** — `ModuleNotFoundError: No module named 'client.gui.etat_sync'` et `client.gui.support` (cause intentionnelle). |
+| GREEN tranche 4 (2026-12-05) | idem | **6 passed en 0,05 s** — état lu depuis `device_state_local` + file locale (aucun secret), expiration 120 h fail-closed, absence d'état = pas d'écriture, ticket via API, diagnostic formaté en liste blanche, erreurs remplacées par un message générique (aucune stack trace). |
+| Lint tranche 4 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | RED tranche 5 | *à remplir* | *à remplir* |
 | GREEN tranche 5 | *à remplir* | *à remplir* |
 | Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |
