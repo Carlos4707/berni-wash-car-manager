@@ -6,7 +6,6 @@ nom de base technique complet, empreinte matérielle, payload financier
 ni donnée métier complète d'un autre tenant.
 """
 
-import pytest
 
 from tests.lot6_fixtures import client, contexte  # noqa: F401
 from tests.lot10_fixtures import contexte_support  # noqa: F401
@@ -34,7 +33,7 @@ def test_diagnostic_contient_champs_autorises(client, contexte_support):
     assert "version_schema" in data
     assert "dernier_contact" in data
     assert "etat_sync" in data
-    assert "abonnement" in data
+    assert "licence" in data
     assert "poste" in data
     assert "journaux" in data
 

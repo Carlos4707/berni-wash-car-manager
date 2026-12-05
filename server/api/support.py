@@ -11,12 +11,14 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from server.api.deps import exiger_permission, get_current_employe, get_db
+from server.schemas.diagnostic import DiagnosticReponse
 from server.schemas.support import (
     ChangerEtatTicketRequest,
     CreerTicketRequest,
     EscaladeTicketRequest,
     TicketResponse,
 )
+from server.services import diagnostic
 from server.services import support as service
 
 router = APIRouter(prefix="/api/support", tags=["Assistance"])
@@ -101,3 +103,16 @@ def escalader(
     return service.escalader(
         db, ticket=ticket, motif=request.motif, acteur_id=employe.id,
     )
+
+
+@router.get("/tickets/{ticket_id}/diagnostic", response_model=DiagnosticReponse)
+def diagnostic_ticket(
+    ticket_id: uuid.UUID,
+    contexte: tuple = Depends(get_current_employe),
+    db: Session = Depends(get_db),
+) -> DiagnosticReponse:
+    """Diagnostic limité et expurgé (D3.5), sans donnée métier complète."""
+    employe, tdb, tenant = contexte
+    exiger_permission(tdb, employe, "support:read")
+    ticket = service.get_ticket(db, ticket_id=ticket_id, tenant_id=tenant.id)
+    return diagnostic.construire_diagnostic(db, ticket=ticket, tenant=tenant)

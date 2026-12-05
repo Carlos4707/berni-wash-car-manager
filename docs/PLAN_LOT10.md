@@ -154,8 +154,9 @@ Ne pas squasher les checkpoints avant d'avoir rempli la section 7.
 | RED tranche 1 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_support.py -q --tb=short` | **15 failed** — `ModuleNotFoundError: server.models.support`, `ImportError: CanalSupport`, 404 sur `/api/support/tickets` (`KeyError: 'id'`), 401 au lieu de 401/403 attendus. Cause intentionnelle : aucun code support. |
 | GREEN tranche 1 (2026-12-05) | idem | **15 passed en 49,69 s** — tables centrales, enums additifs, 3 canaux, résumé d'appel, cycle complet, Tableau de bord, transition invalide 409 sans mutation, escalade tracée, UUID 422, JWT 401, sans permission 403, isolation inter-tenant 404. |
 | Lint après tranche 1 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 2 | *à remplir* | *à remplir* |
-| GREEN tranche 2 | *à remplir* | *à remplir* |
+| RED tranche 2 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_diagnostic_expurge.py -q --tb=line` | **3 failed, 1 passed** — 404 sur `GET /api/support/tickets/{id}/diagnostic`, 401 au lieu de 403. Cause intentionnelle : route absente. |
+| GREEN tranche 2 (2026-12-05) | idem | **4 passed en 13,06 s** — champs autorisés présents (version, dernier contact, état sync, licence, poste, journaux), aucun champ interdit même imbriqué, identifiant poste ≤ 8 caractères, 403 sans permission. Revue sécurité : liste blanche + session tenant fermée en `finally`. |
+| Lint tranche 2 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | RED tranche 3 | *à remplir* | *à remplir* |
 | GREEN tranche 3 | *à remplir* | *à remplir* |
 | RED tranche 4 | *à remplir* | *à remplir* |
