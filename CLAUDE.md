@@ -26,6 +26,10 @@
   téléphone. Réceptacle d'intention : `docs/LOT_CLIENT_MOBILE_PAIEMENT.md`.
   ⚠️ Ce n'est **pas encore un lot implémenté** : 7 décisions restent ouvertes,
   un plan TDD et un `DECISION_CLIENT_MOBILE.md` seront à écrire plus tard.
+  **Méthode demandée : dialogue socratique** — quand le projet sera ouvert (après
+  lots 10/11), poser **une question à la fois** pour faire émerger le besoin,
+  sans proposer de solution toute faite ; le propriétaire trouve lui-même les
+  réponses avant qu'elles soient gelées. Voir `docs/LOT_CLIENT_MOBILE_PAIEMENT.md` §7.
   **Le lot 10 reste la prochaine étape**, pas l'app mobile.
 
 ### Avancement par lots

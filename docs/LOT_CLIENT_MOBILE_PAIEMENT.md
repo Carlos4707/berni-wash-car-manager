@@ -103,6 +103,30 @@ docs/PLAN_CLIENT_MOBILE.md         # plan + preuve TDD (modèle lot 9)
 - Ce n'est **pas** le lot 10 (assistance, supervision, sauvegardes), qui reste
   la prochaine étape du développement.
 
+## 7. Méthode de travail future : dialogue socratique (décision du 2026-12-05)
+
+Le propriétaire du produit a demandé que **la conception de l'app client mobile
+se fasse plus tard par la méthode socratique**. Concrètement, quand ce projet
+sera ouvert (après les lots 10 et 11) :
+
+- je ne présenterai **pas** de solution toute faite ni de recommandation
+  arrangée d'avance ;
+- je poserai des **questions ciblées, une à la fois**, pour faire émerger le
+  besoin réel, les contraintes et les arbitrages (qui paie, combien, pourquoi,
+  qu'est-ce qui se passe si…);
+- l'objectif est que **le propriétaire trouve lui-même les réponses** et que
+  les décisions gelées dans `DECISION_CLIENT_MOBILE.md` portent sa conviction,
+  pas ma suggestion ;
+- chaque réponse donnera lieu à une contre-question (« êtes-vous sûr ? »,
+  « que se passe-t-il si le réseau tombe ? », « qui supporte les frais ? »)
+  avant d'être écrite ;
+- ce n'est qu'après ce dialogue que seront écrits le plan TDD et le code.
+
+⚠️ Rappel : ce dialogue **n'aura pas lieu maintenant**. La prochaine session
+commence par le **lot 10**. Ce paragraphe est une instruction différée, pas une
+tâche à exécuter immédiatement.
+
 **Prochaine action réelle :** lot 10 d'abord. Ensuite seulement, ouvrir ce
-document, valider les décisions, écrire `docs/DECISION_CLIENT_MOBILE.md` et
-`docs/PLAN_CLIENT_MOBILE.md`, puis démarrer le TDD.
+document, tenir le dialogue socratique, valider les décisions, écrire
+`docs/DECISION_CLIENT_MOBILE.md` et `docs/PLAN_CLIENT_MOBILE.md`, puis démarrer
+le TDD.
