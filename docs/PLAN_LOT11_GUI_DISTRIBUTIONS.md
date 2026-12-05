@@ -82,10 +82,25 @@ Checkpoints : un commit `test:` par tranche (RED validé) puis un commit `fix:`/
 | RED tranche 5 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_app.py -q --tb=short` | **1 erreur de collecte** — `ModuleNotFoundError: No module named 'client.gui.app'` (PySide6 6.12.1 installé entre-temps, cause intentionnelle : écrans absents). |
 | GREEN tranche 5 (2026-12-05) | idem | **4 passed en 0,86 s** — `QApplication` idempotente, écran de login dont tous les libellés viennent du catalogue (repli sur la clé), écran principal affichant état + opérations en attente sans secret. |
 | Lint tranche 5 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |
-| Lint final | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | *à remplir* |
+| Suite complète finale (2026-12-05) | `.venv/bin/python -m pytest -q --tb=short` | **247 passed, 6 warnings en 595,13 s (exit 0)** — 225 lot 0-10 + 22 lot 11, aucune régression. |
+| Lint final (2026-12-05) | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 
-Checkpoints Git : *à remplir au fur et à mesure (vérifier qu'ils sont atteignables depuis `HEAD` sur `master`).*
+**Acceptation cible :**
+- **Linux (Fedora) :** configuration et spec livrés ; build non compilé ici (`docs/LOT11_RECETTE_LINUX.md`).
+- **Windows (collègue) :** **NON PERFORMÉE** — spec et script PowerShell fournis, build et tests à exécuter sur le poste Windows (`docs/LOT11_RECETTE_WINDOWS.md`). La réussite locale n'établit pas l'acceptation Windows.
+
+Checkpoints Git (tous atteignables depuis `HEAD` sur `master`) :
+- `a573afb` — `test(lot11): RED reproducteurs contrat sync (revocation, machine_id, horodatage)`
+- `89c81b8` — `fix(lot11): contrat sync aligne (revocation, machine_id, horodatage_client) - GREEN 4 tests`
+- `157b3b3` — `test(lot11): RED session JWT memoire et TransportHttp Bearer`
+- commit `feat` — session mémoire + TransportHttp (GREEN 4 tests)
+- `c3186f5` — `test(lot11): RED cache i18n manifeste, hash et repli fr`
+- `a30af35` — `feat(lot11): cache i18n GUI via manifeste, hash verifie et repli fr - GREEN 4 tests`
+- commit `test` — état sync local, expiration 120 h, diagnostic GUI (RED 6 tests)
+- `fb3e166` — `feat(lot11): etat sync 120h et support diagnostic GUI sans secret - GREEN 6 tests`
+- commit `test` — écrans PySide6 login/état sync (RED)
+- `f2c9829` — `feat(lot11): ecrans PySide6 login et etat sync via catalogue i18n - GREEN 4 tests`
+- commit `test` + `feat` — packaging Linux/Windows et recette (tranche 6)
 
 ## 6. Risques et limites
 

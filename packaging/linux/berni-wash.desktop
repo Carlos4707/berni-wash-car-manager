@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Berni-Wash Manager
+Comment=Gestion de centres de lavage automobile
+Exec=berni-wash-manager
+Icon=berni-wash
+Terminal=false
+Categories=Office;
