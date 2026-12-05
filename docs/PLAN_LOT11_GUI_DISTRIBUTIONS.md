@@ -79,8 +79,9 @@ Checkpoints : un commit `test:` par tranche (RED validé) puis un commit `fix:`/
 | RED tranche 4 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_etat_sync.py tests/test_gui_support_diagnostic.py -q --tb=line` | **6 failed** — `ModuleNotFoundError: No module named 'client.gui.etat_sync'` et `client.gui.support` (cause intentionnelle). |
 | GREEN tranche 4 (2026-12-05) | idem | **6 passed en 0,05 s** — état lu depuis `device_state_local` + file locale (aucun secret), expiration 120 h fail-closed, absence d'état = pas d'écriture, ticket via API, diagnostic formaté en liste blanche, erreurs remplacées par un message générique (aucune stack trace). |
 | Lint tranche 4 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 5 | *à remplir* | *à remplir* |
-| GREEN tranche 5 | *à remplir* | *à remplir* |
+| RED tranche 5 (2026-12-05) | `.venv/bin/python -m pytest tests/test_gui_app.py -q --tb=short` | **1 erreur de collecte** — `ModuleNotFoundError: No module named 'client.gui.app'` (PySide6 6.12.1 installé entre-temps, cause intentionnelle : écrans absents). |
+| GREEN tranche 5 (2026-12-05) | idem | **4 passed en 0,86 s** — `QApplication` idempotente, écran de login dont tous les libellés viennent du catalogue (repli sur la clé), écran principal affichant état + opérations en attente sans secret. |
+| Lint tranche 5 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |
 | Lint final | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | *à remplir* |
 

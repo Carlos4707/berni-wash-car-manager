@@ -9,9 +9,9 @@ import pytest
 
 pytest.importorskip("PySide6", reason="PySide6 requis pour les tests d'écrans")
 
-from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel
 
-from client.gui.app import (  # noqa: E402
+from client.gui.app import (
     creer_application,
     fenetre_login,
     fenetre_principale,
