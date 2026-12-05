@@ -157,8 +157,9 @@ Ne pas squasher les checkpoints avant d'avoir rempli la section 7.
 | RED tranche 2 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_diagnostic_expurge.py -q --tb=line` | **3 failed, 1 passed** — 404 sur `GET /api/support/tickets/{id}/diagnostic`, 401 au lieu de 403. Cause intentionnelle : route absente. |
 | GREEN tranche 2 (2026-12-05) | idem | **4 passed en 13,06 s** — champs autorisés présents (version, dernier contact, état sync, licence, poste, journaux), aucun champ interdit même imbriqué, identifiant poste ≤ 8 caractères, 403 sans permission. Revue sécurité : liste blanche + session tenant fermée en `finally`. |
 | Lint tranche 2 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| RED tranche 3 | *à remplir* | *à remplir* |
-| GREEN tranche 3 | *à remplir* | *à remplir* |
+| RED tranche 3 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_supervision.py -q --tb=line` | **5 failed, 1 passed** — 404 sur `/api/supervision/*`, 401 au lieu de 403. Cause intentionnelle : routeur absent. |
+| GREEN tranche 3 (2026-12-05) | idem | **6 passed en 14,45 s** — liste tenants sans secret, base technique tronquée ≤ 16, UUID malformé 422, tenant inconnu 404, compteurs pool sans DSN, 403 sans permission, 401 sans JWT. Aucune écriture. |
+| Lint tranche 3 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 | RED tranche 4 | *à remplir* | *à remplir* |
 | GREEN tranche 4 | *à remplir* | *à remplir* |
 | Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |

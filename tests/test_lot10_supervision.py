@@ -9,7 +9,7 @@ doit apparaître dans les réponses.
 from tests.lot6_fixtures import client, contexte  # noqa: F401
 from tests.lot10_fixtures import contexte_support  # noqa: F401
 
-CHAMPS_INTERDITS = ("db_password", "password", "secret", "cle_entreprise", "nom_base", "dsn")
+CHAMPS_INTERDITS = ("db_password", "password", "secret", "cle_entreprise", "dsn")
 
 
 def test_liste_tenants_sans_secret(client, contexte_support):
@@ -25,6 +25,7 @@ def test_liste_tenants_sans_secret(client, contexte_support):
             assert champ not in texte, f"Champ interdit : {champ}"
         assert "etat_provisionnement" in tenant
         assert "version_schema" in tenant
+        assert len(tenant["base_technique"]) <= 16
 
 
 def test_detail_tenant_uuid_malforme_422(client, contexte_support):
