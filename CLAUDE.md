@@ -16,7 +16,17 @@
   D2.1 = A (serveur autorité sur le financier, jamais « dernier gagne ») ;
   **D2.2 = D : 120 h hors ligne** ; D2.3 = A (pas de chiffrement) ;
   D2.4 = A (pas de GUI au lot 9) ; D2.5 = A (schéma réduit, zéro donnée financière sensible en clair côté client).
-  Audit initial : `docs/LOT9_AUDIT.md`. Tranche 1 TDD suivante.
+  Audit : `docs/LOT9_AUDIT.md`. Preuve TDD : `docs/PLAN_LOT9_SQLITE_SYNC.md`.
+  Incident PostgreSQL résolu : `docs/LOT9_INCIDENT_POSTGRES.md`.
+- **⚠️ Entretien après chaque suite complète :** ~156 bases PostgreSQL `tenant_*`
+  résiduelles restent après les tests ; les nettoyer avant la suite suivante
+  (`DROP DATABASE ... WITH (FORCE)`), sinon btrfs saturé → `ENOSPC` et crash.
+- **Direction produit (décision du 2026-12-05) :** remplacer e-mail/WhatsApp
+  clients par une **application mobile client** permettant de payer depuis le
+  téléphone. Réceptacle d'intention : `docs/LOT_CLIENT_MOBILE_PAIEMENT.md`.
+  ⚠️ Ce n'est **pas encore un lot implémenté** : 7 décisions restent ouvertes,
+  un plan TDD et un `DECISION_CLIENT_MOBILE.md` seront à écrire plus tard.
+  **Le lot 10 reste la prochaine étape**, pas l'app mobile.
 
 ### Avancement par lots
 
@@ -104,13 +114,22 @@ docs/
   PLAN_LOT7_ABONNEMENTS_PAIEMENTS.md  # plan + preuve TDD lot 7
   DECISION_LOT8.md               # décisions gelées lot 8
   PLAN_LOT8_I18N.md              # plan + preuve TDD lot 8
+  LOT9_README_Berni_Wash_Manager.md  # cahier technique lot 9 (référence maximale)
+  DECISION_LOT9.md               # décisions gelées lot 9 (D2.2 = 120 h)
+  LOT9_AUDIT.md                  # audit initial du dépôt pour le lot 9
+  PLAN_LOT9_SQLITE_SYNC.md       # plan + preuve TDD lot 9 (192 passed)
+  LOT9_INCIDENT_POSTGRES.md      # incident btrfs/ENOSPC résolu (2026-12-05)
+  LOT_CLIENT_MOBILE_PAIEMENT.md  # intention app client mobile + paiement (À VALIDER)
 server/
-  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, commissions, paiements, partage, i18n, mises_a_jour, deps
-  models/     # registre, tenant_base, finance (5), commission (6), paiement_abonnement (7), partage_commission (7), localisation (8), mise_a_jour (8)
+  api/        # saas, employes, clients, catalogue, ordres, facturation, caisse, commissions, paiements, partage, i18n, mises_a_jour, sync, deps
+  models/     # registre, tenant_base, finance (5), commission (6), paiement_abonnement (7), partage_commission (7), localisation (8), mise_a_jour (8), synchronisation (9)
   i18n/       # catalogues fr/en/sw/rn + résolution avec repli
-  schemas/    # commission.py (6), saas.py, i18n.py (8), mise_a_jour.py (8)
-  services/   # finance, commission, paiement_abonnement, partage_commission, mise_a_jour, i18n, provisioning, activation, permissions_lot8
-tests/        # test_lot1..8 + lot6_fixtures.py + test_corrections_avant_lot6
+  schemas/    # commission.py (6), saas.py, i18n.py (8), mise_a_jour.py (8), sync.py (9)
+  services/   # finance, commission, paiement_abonnement, partage_commission, mise_a_jour, i18n, synchronisation (9), provisioning, activation, permissions_lot8
+client/
+  local/      # schema, base, operations — base SQLite locale (lot 9)
+  protocole/  # sync (verify→push→pull), transport (lot 9)
+tests/        # test_lot1..9 + lot6_fixtures.py + lot9_fixtures.py + test_corrections_avant_lot6
 scripts/      # migrer_tenants.py, empecher_veille.sh
 ```
 
