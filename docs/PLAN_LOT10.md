@@ -163,9 +163,19 @@ Ne pas squasher les checkpoints avant d'avoir rempli la section 7.
 | RED tranche 4 (2026-12-05) | `.venv/bin/python -m pytest tests/test_lot10_sauvegarde.py -q --tb=line` | **7 failed, 1 passed** — `ModuleNotFoundError: scripts.sauvegarder_tenants` / `scripts.restaurer_tenant`, scripts absents ; `pg_dump` disponible (1 test passe). |
 | GREEN tranche 4 (2026-12-05) | idem | **8 passed en 1,02 s** — scripts livrés, SHA-256 stable, nom de fichier sans secret, refus base centrale et tenant non désigné, cible `_test` acceptée, aucun secret en dur, `pg_dump` disponible. |
 | Lint tranche 4 | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
-| Suite complète finale | `.venv/bin/python -m pytest -q --tb=short` | *à remplir* |
-| Lint final | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | *à remplir* |
+| Suite complète finale (2026-12-05) | `.venv/bin/python -m pytest -q --tb=short` | **225 passed, 6 warnings en 967,13 s (exit 0)** — 192 lot 0-9 + 33 lot 10, aucune régression. Confirmée une seconde fois avec `-x` (`225 passed en 608,65 s`) puis sans `-x`. Un premier passage avait montré 3 failed/4 errors dans `test_corrections.py` (interaction de fixtures) : le module passe 5/5 isolément et 38/38 avec les tests lot 10 ; les deux suites complètes suivantes sont vertes. |
+| Lint final (2026-12-05) | `RUFF_CACHE_DIR=/tmp/opencode/ruff_cache .venv/bin/ruff check server tests scripts alembic client` | **All checks passed** |
 
-Checkpoints Git : *à remplir au fur et à mesure (vérifier qu'ils sont atteignables depuis `HEAD` sur `master`).*
+Checkpoints Git (tous atteignables depuis `HEAD` sur `master`) :
+- `575cd5f` — `test(lot10): RED reproducteurs tickets support, etats, permissions et isolation`
+- `3a3f462` — `feat(lot10): tickets support centraux, etats, permissions et isolation tenant (GREEN 15 tests)`
+- `2c8eaac` — `test(lot10): RED reproducteur diagnostic expurge (route 404)`
+- `9a1ad00` — `feat(lot10): diagnostic support liste blanche expurgee, session tenant fermee (GREEN 4 tests)`
+- `47580cd` — `test(lot10): RED reproducteur supervision lecture seule (404)`
+- `9ee7df8` — `feat(lot10): supervision lecture seule tenants et pools, sans secret (GREEN 6 tests)`
+- `289d497` — `test(lot10): RED reproducteurs sauvegarde et restauration base de test`
+- `59202b8` — `feat(lot10): sauvegarde pg_dump par tenant, sha256, restauration base de test (GREEN 8 tests)`
 
-> **Le lot 10 ne doit pas être annoncé livré** tant que la section 7 n'est pas remplie avec des commandes réellement exécutées et que la non-régression des 192 tests du lot 9 n'est pas démontrée. GUI PySide6 et distributions = lot 11. App mobile = après lot 11, dialogue socratique.
+> **LOT 10 VALIDÉ le 2026-12-05** : 225 passed (dont 33 nouveaux), ruff clean, décisions D3.1-D3.5 gelées dans `DECISION_LOT10.md`. Aucune table support dans `TenantBase`, aucun secret dans le diagnostic ni la supervision, aucune restauration hors base de test, aucune modification des routes `/api/saas/*`. GUI PySide6 et distributions = lot 11. App mobile = après lot 11, dialogue socratique.
+>
+> ⚠️ Les suites ont créé de nouvelles bases `tenant_*` résiduelles : nettoyage manuel avant la prochaine suite (`DROP DATABASE ... WITH (FORCE)`), piège btrfs documenté dans `LOT9_INCIDENT_POSTGRES.md`.

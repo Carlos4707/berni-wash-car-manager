@@ -9,8 +9,9 @@
 - **Produit :** Berni-Wash Car Manager — plateforme SaaS de gestion de centres de lavage automobile.
 - **Éditeur :** BERNIWEGI TECHNOLOGY. Dépôt : `github.com/Carlos4707/berni-wash-car-manager`.
 - **⚠️ Projet EN COURS DE DÉVELOPPEMENT — non prêt pour la production.**
-- **Dernier checkpoint validé :** lot 9 finalisé (SQLite locale et synchronisation).
-  - **192 tests PASS** (lot 9 validé le 2026-12-05 : `192 passed, 6 warnings en 483,43 s`, exit 0, baseline 156 + 36), `ruff check` clean.
+- **Dernier checkpoint validé :** lot 10 finalisé (assistance, supervision, sauvegardes).
+  - **225 tests PASS** (lot 10 validé le 2026-12-05 : `225 passed, 6 warnings en 967,13 s`, exit 0, baseline 192 + 33), `ruff check` clean.
+  - Lot 10 : `docs/DECISION_LOT10.md` (D3.1=A, D3.2=A, D3.3=A, D3.4=A, D3.5 liste blanche), audit `docs/LOT10_AUDIT.md`, preuve TDD `docs/PLAN_LOT10.md`. Tickets centraux, diagnostic expurgé, supervision lecture seule, `pg_dump` par tenant + restauration base de test uniquement.
   - Branche de travail : `master`.
 - **Lot 9 — décisions gelées le 2026-12-04** (`docs/DECISION_LOT9.md`, signé éditeur) :
   D2.1 = A (serveur autorité sur le financier, jamais « dernier gagne ») ;
@@ -46,7 +47,7 @@
 | 7 | Abonnements, extensions, paiements (AvadaPay), partage commissions | **Implémenté (133 tests)** |
 | 8 | Internationalisation (devises, 4 langues, mises à jour) | **Implémenté (150 tests)** |
 | 9 | SQLite locale et synchronisation | **Implémenté et validé (192 tests PASS, 2026-12-05)** — voir `docs/PLAN_LOT9_SQLITE_SYNC.md` et `docs/LOT9_INCIDENT_POSTGRES.md` |
-| 10 | Assistance, supervision, sauvegardes | À faire |
+| 10 | Assistance, supervision, sauvegardes | **Implémenté et validé (225 tests PASS, 2026-12-05)** — voir `docs/DECISION_LOT10.md`, `docs/LOT10_AUDIT.md` et `docs/PLAN_LOT10.md` |
 | 11 | Recette finale et distributions Windows/Linux | À faire |
 
 ## 2. Décisions gelées (ne pas re-débattre sans l'éditeur)
